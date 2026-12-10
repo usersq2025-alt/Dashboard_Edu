@@ -562,6 +562,8 @@ function normCity(v){
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const n0=v=>Number(v)||0;
+/* تاريخ مقروء (yyyy-mm-dd) من نص Date الخام أو ISO */
+const fmtDate_=v=>{if(!v)return '—';const t=Date.parse(String(v).replace(' ','T'));return isNaN(t)?String(v):new Date(t).toISOString().slice(0,10);};
 const fmt=v=>n0(v).toLocaleString('en-US');
 const usd=v=>'$'+fmt(Math.round(n0(v)));
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -820,7 +822,8 @@ const ChildrenProject = (function(){
        (مثل "مؤشرات المشروع الإجمالية")، فتُقرأ خطأً كأشهر بقيم صفرية وتُشوّه
        جدول التقارير وقائمة اختيار الشهر. نُبقي فقط الصفوف التي اسمها شهر حقيقي. */
     DB.stats=(j.stats||[]).filter(s=>s&&MONTHS.includes(String(s.month||'').trim()));
-    DB.logistics=j.logistics||[];
+    // تجاهل صفوف العناوين/الملخصات التي يقرؤها الـ API خطأً (كلها أصفار بلا ميداني)
+    DB.logistics=(j.logistics||[]).filter(r=>r&&(MONTHS.includes(String(r.month||'').trim())||n0(r.visits)>0||n0(r.transport)>0||n0(r.cost_per)>0));
     DB.months=j.months||MONTHS;DB.currentMonth=j.currentMonth||'';
     DB.currentMonthIndex=j.currentMonthIndex!=null?j.currentMonthIndex:MONTHS.indexOf(DB.currentMonth);
   }
@@ -927,7 +930,7 @@ const ChildrenProject = (function(){
   /* ---- builders ---- */
   function buildOverview(a,aK,aC){
     $('#cOvAlert').innerHTML=a.late>0?`<div class="alertbar"><div class="big num">${a.late}</div>
-      <div class="tx"><b>كفالة متأخّرة تحتاج متابعة فورية</b><p>${a.late} طفلاً غير مكفول في ${DB.currentMonth} (تغطية ${a.coverage}%).</p></div>
+      <div class="tx"><b>أطفال بلا كفالة هذا الشهر يحتاجون متابعة</b><p>${a.late} طفلاً غير مكفول في ${DB.currentMonth} (تغطية ${a.coverage}%).</p></div>
       <button class="btn pri" onclick="Platform.goPage('alerts')">${ic('chev')} عرض القائمة</button></div>`:'';
     const K=[];
     if(aK('total'))K.push(kpi('brand','child',a.total,'إجمالي الأطفال','مسجّلون'));
@@ -2235,7 +2238,7 @@ const CampaignsProject = (function(){
     const C=DB.campaigns;
     const required=C.reduce((a,c)=>a+n0(c.required),0);
     const paid=C.reduce((a,c)=>a+n0(c.paid),0);
-    const remaining=C.reduce((a,c)=>a+n0(c.remaining),0);
+    const remaining=C.reduce((a,c)=>a+Math.max(0,n0(c.remaining)),0);
     const donationsCount=C.reduce((a,c)=>a+n0(c.donationsCount),0);
     const active=C.filter(c=>!/منته|مغلق|متوقف/.test(String(c.status||''))).length;
     const avgPct=C.length?Math.round(C.reduce((a,c)=>a+n0(c.pct),0)/C.length):0;
@@ -2344,9 +2347,9 @@ const CampaignsProject = (function(){
       <div class="bd">
         <div class="rw"><span>المطلوب</span><b>${usd(c.required)}</b></div>
         <div class="rw"><span>المحصّل</span><b>${usd(c.paid)}</b></div>
-        <div class="rw"><span>المتبقي</span><b>${usd(c.remaining)}</b></div>
+        <div class="rw"><span>المتبقي</span><b>${usd(Math.max(0,n0(c.remaining)))}</b></div>
         <div class="rw"><span>عدد التبرعات</span><b>${fmt(c.donationsCount)}</b></div>
-        <div class="ft"><span class="chip ${n0(c.pct)>=100?'ok':n0(c.pct)>=50?'warn':'bad'}">${Math.round(n0(c.pct))}%</span><span class="dt">${esc(c.publishDate||'—')}</span></div>
+        <div class="ft"><span class="chip ${n0(c.pct)>=100?'ok':n0(c.pct)>=50?'warn':'bad'}">${Math.round(n0(c.pct))}%</span><span class="dt">${esc(fmtDate_(c.publishDate))}</span></div>
       </div></div>`).join('');
   }
 
@@ -2404,7 +2407,7 @@ const CampaignsProject = (function(){
   }
   function exportCSV(){
     const head=['رقم الحملة','الاسم','الحالة','المطلوب','المحصّل','المتبقي','النسبة %','عدد التبرعات','تاريخ النشر'];
-    const rows=DB.campaigns.map(c=>[c.id,c.name,c.status,c.required,c.paid,c.remaining,c.pct,c.donationsCount,c.publishDate]);
+    const rows=DB.campaigns.map(c=>[c.id,c.name,c.status,c.required,c.paid,Math.max(0,n0(c.remaining)),c.pct,c.donationsCount,fmtDate_(c.publishDate)]);
     Platform.downloadCSV([head,...rows],'الحملات');
   }
 
@@ -2428,14 +2431,14 @@ const Platform = (function(){
   const PROJECTS=[
     {id:'children',name:'مشروع كفالة الأطفال',sub:'الطفولة المكسورة',icon:'child',
      accent:'#0f6b54',data:()=>EMBEDDED_CHILDREN,module:()=>ChildrenProject,
-     apiUrl:'https://script.google.com/macros/s/AKfycbyK8EXIbEbZrLqlCIBZtECHibjVFbfTWb8UinpiXxWsU0t7txUO_vO4ykSzLRlPYqvr/exec'},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=children'},
     {id:'students',name:'مشروع الطلبة الجامعيين',sub:'الدعم الجامعي',icon:'cap',
      accent:'#2563a8',data:()=>EMBEDDED_STUDENTS,module:()=>StudentsProject,
-     apiUrl:'https://script.google.com/macros/s/AKfycbw4WzjKaOqGFAJzk_fIA61zOt_ymWbO2Bn8_E31xpmGl-OYj5m2pMYcS976nBJ_EDhttg/exec'},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=students'},
     {id:'school',name:'مشروع مدرسة ملهم للأيتام',sub:'إدلب',icon:'building',
      thumb:'assets/school-molham.jpg',
      accent:'#7c3aed',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,
-     apiUrl:'https://script.google.com/macros/s/AKfycbyj0ENtX1q6wRjNlndWvpgSXayBvwy3Xtffk5haaYBRUIeLlDah2tvVUbu-cabl29oW6Q/exec'},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school'},
     {id:'campaigns',name:'لوحة الحملات',sub:'حملات قسم التعليم',icon:'wallet',
      accent:'#a8792b',data:()=>EMBEDDED_CAMPAIGNS,module:()=>CampaignsProject,
      apiUrl:'https://script.google.com/macros/s/AKfycbxpWlT0bqi2keAURSZFpNsYdJ1BRtgMpZ65Fk5BdwgS1mv7-NC84k1ZdDe9csuxPyyj4g/exec'},
@@ -2495,8 +2498,9 @@ const Platform = (function(){
   }
   async function loginAllProjects_(user,pass){
     const results=await Promise.all(PROJECTS.map(pr=>apiLogin(pr,user,pass)));
-    if(results.every(r=>r&&r.ok)){
-      PROJECTS.forEach((pr,i)=>{ AUTH_TOKENS[pr.id]=results[i].token; });
+    // «الحملات» سكربت منفصل: فشل دخوله لا يمنع الدخول إلى مشاريع التعليم الموحّدة
+    if(results.every((r,i)=>(r&&r.ok)||PROJECTS[i].id==='campaigns')){
+      PROJECTS.forEach((pr,i)=>{ if(results[i]&&results[i].ok) AUTH_TOKENS[pr.id]=results[i].token; });
       saveTokens();
       return {ok:true};
     }
@@ -2800,11 +2804,26 @@ const Platform = (function(){
     catch(_){ return null; }
   }
 
+  /* أحدث تاريخ مزامنة فعلي من المنصة داخل بيانات المشروع (وليس وقت الطلب) */
+  function latestSync_(proj,data){
+    if(!proj||!data) return null;
+    const pick=proj.id==='campaigns'?(data.campaigns||[]).map(c=>c.lastUpdate):proj.id==='school'?(data.students||[]).map(s=>s.lastSync):[];
+    let max=0; pick.forEach(v=>{const t=Date.parse(String(v||'').replace(' ','T'));if(t>max)max=t;});
+    return max?new Date(max):null;
+  }
+  function syncNote_(){
+    try{
+      const d=latestSync_(currentProject,_cache[currentProject.id]&&_cache[currentProject.id].data);
+      if(!d) return '';
+      const days=Math.floor((Date.now()-d.getTime())/864e5), txt=d.toISOString().slice(0,10);
+      return days>2?` · <b style="color:var(--bad)">آخر مزامنة للمنصة ${txt} (قبل ${days} يوماً)</b>`:` · آخر مزامنة للمنصة ${txt}`;
+    }catch(_){return '';}
+  }
   function setSrcBadge(live,failed,meta={}){
     const b=$('#srcBadge'); if(!b) return;
     if(meta.refreshing){ b.className='src refreshing'; b.innerHTML=ic('trend')+' مخزّن · جارٍ التحديث…'; }
-    else if(live&&meta.cached){ b.className='src cache'; b.innerHTML=ic('check')+' من التخزين المحلي'; }
-    else if(live){ b.className='src live'; b.innerHTML=ic('trend')+' متصل مباشرة'; }
+    else if(live&&meta.cached){ b.className='src cache'; b.innerHTML=ic('check')+' من التخزين المحلي'+syncNote_(); }
+    else if(live){ b.className='src live'; b.innerHTML=ic('trend')+' متصل مباشرة'+syncNote_(); }
     else if(failed){ b.className='src'; b.innerHTML=ic('alert')+' بيانات مدمجة (تعذّر الاتصال)'; }
     else { b.className='src'; b.innerHTML=ic('file')+' بيانات مدمجة'; }
   }
