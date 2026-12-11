@@ -2494,7 +2494,11 @@ const Platform = (function(){
   async function apiLogin(proj,user,pass){
     if(!proj.apiUrl||proj.apiUrl.startsWith('PUT_'))return{ok:true,token:'embedded'};
     try{
-      const r=await fetch(apiUrlWith(proj,{action:'login',user,pass}));
+      /* POST بدل GET: كلمة السر لا تظهر في الرابط ولا في سجل المتصفح/الخادم.
+         text/plain يتجنّب طلب preflight مع Apps Script. */
+      const u=new URL(proj.apiUrl);
+      const r=await fetch(u.origin+u.pathname,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({project:u.searchParams.get('project')||'',action:'login',user,pass})});
       return await r.json();
     }catch(e){ return {ok:false,error:'تعذّر الاتصال بمشروع «'+proj.name+'» — تحقّقي من رابط النشر الخاص به'}; }
   }
