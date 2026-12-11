@@ -1510,7 +1510,7 @@ const OrphansSchoolProject = (function(){
        التبرعات نفسها (المبلغ/العدد/المتبرعين) تُحسب بدقة من تواريخها
        الفعلية بسجل التبرعات ضمن نفس الفترة.
   ============================================================ */
-  let ovActiveOnly=true, ovFrom='', ovTo='';
+  let ovActiveOnly=true, ovFrom='', ovTo='', lowActive_=false;
   function computeOverviewView_(){
     const hasPeriod=!!(ovFrom||ovTo);
     if(!hasPeriod){
@@ -1585,7 +1585,10 @@ const OrphansSchoolProject = (function(){
     const allowPage=id=>!perm||!perm.pages||perm.pages.includes(id);
     const allowKpi=id=>!perm||!perm.kpis||perm.kpis.includes(id);
     const allowChart=id=>!perm||!perm.charts||perm.charts.includes(id);
-    ovActiveOnly=true; ovFrom=''; ovTo='';
+    /* إن كان النشطون أقل من 20% من المسجّلين (حال فهد الراعي/عرسال في المنصة) فالافتراضي «إجمالي الطلاب»
+       حتى لا تُعرض المدرسة كأن فيها طالبَين فقط. */
+    lowActive_=DB.students.length>0 && (DB.students.filter(isActiveStudent).length/DB.students.length)<0.2;
+    ovActiveOnly=!lowActive_; ovFrom=''; ovTo='';
     pagesBuilt_={};
     const a=computeOverviewView_().a;
 
@@ -1651,8 +1654,8 @@ const OrphansSchoolProject = (function(){
       </div>
       <div class="toolbar" id="oOvToolbar">
         <div class="seg" id="oOvCohort" role="group" aria-label="نطاق الطلاب">
-          <button type="button" class="seg-btn on" data-v="active" id="oOvBtnActive">${ic('check')} الطلاب النشطون <small style="opacity:.75;font-weight:700">(${actN})</small></button>
-          <button type="button" class="seg-btn" data-v="all" id="oOvBtnAll">إجمالي الطلاب <small style="opacity:.75;font-weight:700">(${allN})</small></button>
+          <button type="button" class="seg-btn ${ovActiveOnly?'on':''}" data-v="active" id="oOvBtnActive">${ic('check')} الطلاب النشطون <small style="opacity:.75;font-weight:700">(${actN})</small></button>
+          <button type="button" class="seg-btn ${ovActiveOnly?'':'on'}" data-v="all" id="oOvBtnAll">إجمالي الطلاب <small style="opacity:.75;font-weight:700">(${allN})</small></button>
         </div>
         <span style="width:1px;height:22px;background:var(--line);margin:0 2px"></span>
         <label style="display:flex;align-items:center;gap:6px">من <input type="date" id="oOvFrom"></label>
@@ -1874,7 +1877,7 @@ const OrphansSchoolProject = (function(){
           <b>${ic('check')} العرض الافتراضي: الطلاب النشطون</b><p>المؤشرات والمخططات أدناه للنشطين فقط. لاختيار كل المسجّلين اضغطي «إجمالي الطلاب».</p></div></div>`;
       }else if(mode==='live'){
         banner.innerHTML=`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx">
-          <b>${ic('users')} عرض إجمالي الطلاب</b><p>يشمل النشط وغير النشط. مخطط «حالة الصندوق» يظهر هنا فقط لأنه يصبح ذا معنى.</p></div></div>`;
+          <b>${ic('users')} عرض إجمالي الطلاب</b><p>يشمل النشط وغير النشط. مخطط «حالة الصندوق» يظهر هنا فقط لأنه يصبح ذا معنى.${lowActive_?` <b style="color:var(--warn)">تنبيه: المنصة تصنّف ${DB.students.filter(isActiveStudent).length} فقط من ${DB.students.length} كنشطين، وبيانات الكفالة والتصنيف (الجنس/الصف/الصحة) ناقصة لهذا المشروع — تحقّقوا من المنصة قبل اعتماد أرقام الكفالة والتغطية.</b>`:''}</p></div></div>`;
       }else{ banner.innerHTML=''; }
     }
 
