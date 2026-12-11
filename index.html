@@ -1638,9 +1638,9 @@ const OrphansSchoolProject = (function(){
     const allN=DB.students.length, actN=DB.students.filter(isActiveStudent).length;
     return `<section class="page active" data-page="overview">
       <div class="school-hero">
-        <img src="assets/school-molham.jpg" alt="طلاب مدرسة ملهم للأيتام" width="440" height="280" loading="eager" decoding="async">
+        ${(window.__projMeta&&window.__projMeta.noImg)?'':'<img src="assets/school-molham.jpg" alt="طلاب مدرسة ملهم للأيتام" width="440" height="280" loading="eager" decoding="async">'}
         <div class="school-hero-body">
-          <div class="eb">مدرسة ملهم للأيتام · إدلب</div>
+          <div class="eb">${esc((window.__projMeta&&window.__projMeta.title)||'مدرسة ملهم للأيتام · إدلب')}</div>
           <h1>النظرة العامة على المشروع</h1>
           <div class="meta" id="oOvMeta">${a.total} طالب · تغطية ${cov}%</div>
           <div class="school-hero-actions">
@@ -1784,7 +1784,7 @@ const OrphansSchoolProject = (function(){
   }
   function pageGeo(){return `<section class="page" data-page="geo">
     <div class="phead"><div><div class="eb">التصنيفات</div><h1>توزّع الطلاب حسب الصف والحالة</h1></div>
-      <div class="meta">بديل أوضح من الخريطة — كل الطلاب في إدلب</div></div>
+      <div class="meta">${(window.__projMeta&&window.__projMeta.title)?'بديل أوضح من الخريطة':'بديل أوضح من الخريطة — كل الطلاب في إدلب'}</div></div>
     <div id="oGeoScope"></div>
     <div class="toolbar">
       <select id="oGeoGender"><option value="">كل الأجناس</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option><option value="unknown">غير محدد</option></select>
@@ -2033,7 +2033,7 @@ const OrphansSchoolProject = (function(){
       const body=$('#oGeoBody');
       if(body){
         body.innerHTML=`<div class="slabel">ملخّص سريع</div>
-          <p style="color:var(--text2);font-size:.9rem;line-height:1.6;margin:0">كل طلاب هذا المشروع مسجّلون في <b>إدلب</b>؛ الخريطة الجغرافية لا تضيف معلومة تشغيلية هنا، لذلك استُبدلت بتصنيفات الصف والصحة والكفالة التي تتغيّر مع الفلاتر أعلاه.</p>`;
+          <p style="color:var(--text2);font-size:.9rem;line-height:1.6;margin:0">${(window.__projMeta&&window.__projMeta.title)?'':'كل طلاب هذا المشروع مسجّلون في <b>إدلب</b>؛ '}الخريطة الجغرافية لا تضيف معلومة تشغيلية هنا، لذلك استُبدلت بتصنيفات الصف والصحة والكفالة التي تتغيّر مع الفلاتر أعلاه.</p>`;
       }
     };
     ['#oGeoGender','#oGeoGrade','#oGeoSponsor','#oGeoActive'].forEach(s=>{const el=$(s);if(el)el.onchange=renderGeo_;});
@@ -2439,6 +2439,15 @@ const Platform = (function(){
      thumb:'assets/school-molham.jpg',
      accent:'#7c3aed',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school'},
+    {id:'school_fahd',name:'مشروع مدرسة فهد الراعي',sub:'مدارس التعليم',icon:'building',
+     accent:'#0e7490',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة فهد الراعي',noImg:true},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_fahd'},
+    {id:'school_arsal',name:'مشروع مدرسة عرسال',sub:'مدارس التعليم',icon:'building',
+     accent:'#b45309',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة عرسال',noImg:true},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_arsal'},
+    {id:'school_gaza',name:'مشروع مدرسة غزة',sub:'مدارس التعليم',icon:'building',
+     accent:'#be123c',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة غزة',noImg:true},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_gaza'},
     {id:'campaigns',name:'لوحة الحملات',sub:'حملات قسم التعليم',icon:'wallet',
      accent:'#a8792b',data:()=>EMBEDDED_CAMPAIGNS,module:()=>CampaignsProject,
      apiUrl:'https://script.google.com/macros/s/AKfycbxpWlT0bqi2keAURSZFpNsYdJ1BRtgMpZ65Fk5BdwgS1mv7-NC84k1ZdDe9csuxPyyj4g/exec'},
@@ -2807,7 +2816,7 @@ const Platform = (function(){
   /* أحدث تاريخ مزامنة فعلي من المنصة داخل بيانات المشروع (وليس وقت الطلب) */
   function latestSync_(proj,data){
     if(!proj||!data) return null;
-    const pick=proj.id==='campaigns'?(data.campaigns||[]).map(c=>c.lastUpdate):proj.id==='school'?(data.students||[]).map(s=>s.lastSync):[];
+    const pick=proj.id==='campaigns'?(data.campaigns||[]).map(c=>c.lastUpdate):/^school/.test(proj.id)?(data.students||[]).map(s=>s.lastSync):[];
     let max=0; pick.forEach(v=>{const t=Date.parse(String(v||'').replace(' ','T'));if(t>max)max=t;});
     return max?new Date(max):null;
   }
@@ -2830,7 +2839,7 @@ const Platform = (function(){
 
   async function openProject(id){
     const proj=PROJECTS.find(p=>p.id===id);if(!proj)return;
-    currentProject=proj;currentModule=proj.module();
+    currentProject=proj;window.__projMeta=proj.meta||null;currentModule=proj.module();
     $$('#sbProjects .sb-proj').forEach(b=>b.classList.toggle('active',b.dataset.proj===id));
     if(isMobile())closeSidebar();
     setTopProjectChrome_(proj);
@@ -3024,7 +3033,7 @@ const Platform = (function(){
     $('#sbProjects').style.display='none';$('#sbTools').style.display='none';
     $('#shareBtn').style.display='none';$('#logoutBtn').style.display='none';
     const proj=PROJECTS.find(p=>p.id===cfg.p);if(!proj){return;}
-    currentProject=proj;currentModule=proj.module();
+    currentProject=proj;window.__projMeta=proj.meta||null;currentModule=proj.module();
     document.documentElement.style.setProperty('--brand',proj.accent);
     sharePerm={pages:cfg.pages,kpis:cfg.kpis,charts:cfg.charts,hideNationalId:cfg.hideNationalId};
     setTopProjectChrome_(proj,' — عرض مشترك');
