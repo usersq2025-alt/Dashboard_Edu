@@ -2466,7 +2466,7 @@ const EducationHub = (function(){
   ];
   const SCHOOLS=['school','school_fahd','school_arsal','school_gaza'];
   const S={};            // ملخص كل مشروع بعد تحميله
-  let loadedOnce=false;
+  let loadedOnce=false, refreshedOnce=false;
   const pct=(a,b)=>b?Math.round(a/b*100):0;
   const known=(arr,f)=>arr.filter(f).length;
   const hasGender=x=>/ذكر|أنث|انث/.test(String(x.gender||''));
@@ -2584,7 +2584,7 @@ const EducationHub = (function(){
       ${kpi('brand','users',ben,'إجمالي المستفيدين المسجّلين','في كل مشاريع القسم')}
       ${kpi('ok','building',schN,'طلاب المدارس',`${sch.length} مدارس`)}
       ${kpi('gold','cap',un?un.total:0,'الطلبة الجامعيون','سجل طلاب')}
-      ${kpi('warn','child',ch?ch.total:0,'الأطفال المكفولون',ch?`${ch.sponsored} مكفول في ${ch.month||'الشهر'}`:'')}
+      ${kpi('warn','child',ch?ch.total:0,'الأطفال المسجّلون',ch?`${ch.sponsored} مكفول في ${ch.month||'الشهر'}`:'')}
       ${kpi('ok','wallet',Math.round(schIn),'تبرعات المدارس الواردة ($)','من سجل الدفعات على المنصة')}
     </div>`;
   }
@@ -2634,6 +2634,8 @@ const EducationHub = (function(){
         <button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div>
       <div id="hubBody"><div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع أرقام المشاريع…</b></div></div></section>${guidePage()}`;
     paint(); if(!loadedOnce||Object.keys(S).length<LIST.length){ loadedOnce=true; load(false); }
+    /* مرة واحدة لكل جلسة: تحديث خلفي من المنصة حتى لا نعتمد على نسخة مخزّنة قديمة (تبقى الأرقام ظاهرة أثناء ذلك) */
+    if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
   return {setData,render,PAGES,ELEMENTS,refresh,agg:()=>({})};
