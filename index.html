@@ -1454,7 +1454,7 @@ const OrphansSchoolProject = (function(){
     const out=Object.values(cat).reduce((a,b)=>a+b,0);
     const rows=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
     const pct=v=>inc?(v/inc*100).toFixed(1)+'%':'—';
-    return `<div class="slabel">أين تذهب التبرعات؟ <span class="hint">من حركة صناديق الطلاب على المنصة · كل الفترات (لا يتأثر بالفلاتر)</span></div>
+    return `<div class="slabel">أين تذهب التبرعات؟ <span class="hint">من حركة صناديق الطلاب على المنصة · كل الطلاب (نشط وغير نشط) وكل الفترات — لا يتأثر بالفلاتر</span></div>
     <div class="panel"><div class="tw"><table class="t"><thead><tr><th>البند</th><th>المبلغ ($)</th><th>من إجمالي الوارد</th></tr></thead><tbody>
       <tr><td><b>إجمالي الوارد (تبرعات)</b></td><td class="num"><b>${usd(inc)}</b></td><td class="num">100%</td></tr>
       ${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
@@ -1695,7 +1695,7 @@ const OrphansSchoolProject = (function(){
   }
   function pageFinance(){return `<section class="page" data-page="finance">
     <div class="phead"><div><div class="eb">المالية</div><h1>متابعة التبرعات الواردة</h1></div>
-      <div class="meta">مجمل الوارد · بعد حسم المنقولات (إداري+تشغيلي)</div></div>
+      <div class="meta">مجمل الوارد · وصافيه بعد رسوم بوابات الدفع</div></div>
     <div id="oFinScope"></div>
     <div class="toolbar">
       <label>من <input type="date" id="oFinFrom"></label>
