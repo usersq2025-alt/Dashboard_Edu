@@ -2505,10 +2505,9 @@ const UnifiedAdapter = (function(){
       ...keep.map(k=>({id:k.id,label:k.label,icon:k.icon})),
     ];
     const OWN=['overview','finance','students'];
-    let obs=null;
     function setData(j){ L.setData(j); M.setData(cfg.adapt(j)); }
     function render(host,perm){
-      if(obs){try{obs.disconnect();}catch(_){} obs=null;}
+      if(window.__uaObs){try{window.__uaObs.disconnect();}catch(_){} window.__uaObs=null;}
       host.innerHTML='<div id="uaA"></div><div id="uaB"></div>';
       const A=host.querySelector('#uaA'), B=host.querySelector('#uaB');
       M.render(A,perm);
@@ -2527,7 +2526,7 @@ const UnifiedAdapter = (function(){
         const f=A.querySelector('.page[data-page="finance"]');
         if(f) f.insertAdjacentHTML('afterbegin',`<div class="alertbar" style="background:var(--warnsoft);border-inline-start:3px solid var(--warn)"><div class="tx"><b>${ic('alert')} ملاحظة</b><p>${esc(cfg.financeNote)}</p></div></div>`);
       }
-      if(cfg.patchNouns){ patchNouns(host); obs=new MutationObserver(()=>patchNouns(host)); obs.observe(host,{childList:true,subtree:true}); }
+      if(cfg.patchNouns){ patchNouns(host); window.__uaObs=new MutationObserver(()=>patchNouns(host)); window.__uaObs.observe(host,{childList:true,subtree:true}); }
       const pages=PAGES.filter(p=>!perm||!perm.pages||perm.pages.includes(p.id));
       return {pages,alertCount:rl.alertCount||0};
     }
@@ -3178,6 +3177,7 @@ const Platform = (function(){
 
   async function openProject(id){
     const proj=PROJECTS.find(p=>p.id===id);if(!proj)return;
+    if(window.__uaObs){try{window.__uaObs.disconnect();}catch(_){} window.__uaObs=null;}   /* إيقاف تعديل المصطلحات الخاص بمشروع الأطفال */
     currentProject=proj;window.__projMeta=proj.meta||null;currentModule=proj.module();
     $$('#sbProjects .sb-proj').forEach(b=>b.classList.toggle('active',b.dataset.proj===id));
     if(isMobile())closeSidebar();
