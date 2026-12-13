@@ -2461,7 +2461,7 @@ const EduCampaigns = (function(){
   ];
   const ELEMENTS={kpis:[],charts:[]};
   const isAct=c=>c.status==='نشطة';
-  const money=v=>usd(v);
+  const money=v=>n0(v)<0?'-'+usd(-n0(v)):usd(v);
   const TONE={ok:'#3B6D11',warn:'#BA7517',bad:'#A32D2D',mute:'#888780'};
   function setData(j){
     DB.campaigns=(j.campaigns||[]).map(c=>({...c,required:n0(c.required),paid:n0(c.paid),balance:n0(c.balance),spent:n0(c.spent),pct:n0(c.pct),donationsCount:n0(c.donationsCount)}));
@@ -2559,6 +2559,7 @@ const EduCampaigns = (function(){
       $('#ecCsv').onclick=()=>Platform.downloadCSV([['رقم','الحملة','الحالة','الهدف','المحصّل','الرصيد المتبقي','التبرعات'],...filtered().map(c=>[c.id,c.name,c.status,c.required,c.paid,c.balance,c.donationsCount])],'حملات_التعليم');
     }
     try{ countUp(host); }catch(_){}
+    setTimeout(()=>{ host.querySelectorAll('.v.num[data-c]').forEach(e=>{ if(n0(e.textContent.replace(/[^\d.-]/g,''))===0&&n0(e.dataset.c)!==0) e.textContent=fmt(n0(e.dataset.c)); }); },1800);
     return {pages:PAGES.filter(p=>aP(p.id)),alertCount:0};
   }
   return {setData,render,PAGES,ELEMENTS,agg};
@@ -2696,7 +2697,7 @@ const EducationHub = (function(){
   const ageDays=t=>t?Math.floor((Date.now()-t)/864e5):null;
   const nameOf=id=>(LIST.find(x=>x.id===id)||{}).name||id;
   const shortOf=id=>(LIST.find(x=>x.id===id)||{}).short||id;
-  const money=v=>usd(v);
+  const money=v=>n0(v)<0?'-'+usd(-n0(v)):usd(v);
 
   function summarize(id,d){
     if(!d||d.source==='none'||d.ok===false) return {id,failed:true};
