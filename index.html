@@ -2603,7 +2603,7 @@ const EducationHub = (function(){
     }
     const T=d.students||[],D=d.donations||[],O=d.outgoing||[]; let last=0; T.forEach(s=>{const t=tms(s.lastSync); if(t>last) last=t;});
     const cat={}; O.forEach(o=>{const k=o.category||'أخرى'; cat[k]=(cat[k]||0)+n0(o.amount);});
-    const active=known(T,s=>s.isActive===true), sponsored=known(T,isSp);
+    const active=known(T,s=>s.isActive===true), sponsored=known(T,s=>isSp(s)&&s.isActive===true);   /* مكفول من النشطين، نفس تعريف النظرة العامة داخل المدرسة */
     return {id,kind:'school',total:T.length,active,sponsored,lowActive:T.length>0&&active/T.length<0.2,
       income:D.reduce((a,x)=>a+n0(x.amount),0),donations:D.length,cat,hasOut:O.length>0,sync:last,readAt:tms(d.generated),
       genderKnown:pct(known(T,hasGender),T.length),gradeKnown:pct(known(T,s=>String(s.grade||'').trim()),T.length)};
