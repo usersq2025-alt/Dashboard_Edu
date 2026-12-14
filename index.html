@@ -2582,7 +2582,7 @@ const UnifiedAdapter = (function(){
       students.push({box:c.box,name:c.name,gender:c.gender,city:c.city,age:c.age,birthdate:c.birthdate,
         grade:c.grade||c.stage||'',healthStatus:c.psych||'',displaced:'',isOrphan:String(c.orphan).trim()==='نعم',
         guardian:c.fieldWorker?('الميداني: '+c.fieldWorker):'',boxLink:c.boxLink||'',
-        isActive:!c.stopDate,platformStatus:c.stopDate?'غير نشط':'نشط',sponsored:String(c.curMark).trim()==='✓',sponsorStart:c.sponsorDate||'',stopDate:c.stopDate||'',
+        isActive:c.platformStatus?c.isActive===true:!c.stopDate,platformStatus:c.platformStatus||(c.stopDate?'غير نشط':'نشط'),sponsored:String(c.curMark).trim()==='✓',sponsorStart:c.sponsorDate||'',stopDate:c.stopDate||'',
         monthlyAmount:50,totalIn:paid*50,totalPaid:paid*50,remainingBalance:0,progressPct:Math.round(paid/12*100),
         donationsCount:paid,months:{},lat:c.lat,lng:c.lng,lastSync:j.generated||''});
       MON.forEach((m,i)=>{
@@ -2596,7 +2596,7 @@ const UnifiedAdapter = (function(){
   function adaptUniversity(j){
     const U=j.students||[]; const names={}; U.forEach(s=>{names[String(s.box)]=s.name;});
     const students=U.map(s=>({box:s.box,name:s.name,gender:s.gender,city:s.city,age:s.age,birthdate:s.birthdate,
-      grade:s.year||'',healthStatus:'',displaced:'',isActive:true,platformStatus:'نشط',sponsored:!!String(s.sponsorType||'').trim(),
+      grade:s.year||'',healthStatus:'',displaced:'',isActive:s.platformStatus?s.isActive===true:true,platformStatus:s.platformStatus||'نشط',sponsored:!!String(s.sponsorType||'').trim(),
       sponsorStart:s.sponsorStart||'',stopDate:s.sponsorStop||'',monthlyAmount:0,totalIn:n0(s.totalIn),totalPaid:n0(s.totalPaid),
       remainingBalance:n0(s.balance),progressPct:0,donationsCount:n0(s.payCount),months:{},boxLink:s.boxLink||'',
       guardian:[s.university,s.major].filter(Boolean).join(' · '),lat:s.lat,lng:s.lng,lastSync:j.generated||''}));
@@ -2659,7 +2659,7 @@ const UnifiedAdapter = (function(){
     financeNote:'لا يوجد سجل متبرعين لهذا المشروع. تُحسب كل «كفالة شهرية ✓» كتبرّع قيمته 50$ في أول ذلك الشهر (تقدير)، فالمبالغ تقديرية وليست من المنصة.'});
   const University=make({legacy:StudentsProject,adapt:adaptUniversity,patchNouns:false,
     keep:[{id:'academic',from:'academic',label:'التحليل الأكاديمي',icon:'cap'}],
-    hideFilters:['oStDisp','oStHealth','oStSponsor','oStActive','oStPay'],
+    hideFilters:['oStDisp','oStHealth','oStSponsor','oStPay'],
     financeNote:'بيانات الدفعات والكفالة لهذا المشروع شبه فارغة حاليًا، لذلك قد تبدو هذه الصفحة خالية.'});
   return {Children,University};
 })();
