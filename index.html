@@ -2675,15 +2675,13 @@ const EducationHub = (function(){
   ];
   const ELEMENTS={kpis:[],charts:[]};
   const LIST=[
-    {id:'children',name:'كفالة الأطفال',short:'الأطفال'},
+    {id:'children',name:'مشروع الطفولة المكسورة',short:'الطفولة المكسورة'},
     {id:'students',name:'الطلبة الجامعيون',short:'الجامعيون'},
     {id:'school',name:'مدرسة ملهم للأيتام',short:'ملهم'},
-    {id:'school_fahd',name:'مدرسة فهد الراعي',short:'فهد الراعي'},
-    {id:'school_arsal',name:'مدرسة عرسال',short:'عرسال'},
     {id:'school_gaza',name:'مدرسة غزة',short:'غزة'},
     {id:'campaigns',name:'حملات التعليم',short:'الحملات'},
   ];
-  const SCHOOLS=['school','school_fahd','school_arsal','school_gaza'];
+  const SCHOOLS=['school','school_gaza'];
   const CORE=LIST.filter(p=>p.id!=='campaigns').map(p=>p.id);   /* الحملات غير مربوطة بعد، فلا تُحسب في «اتصال البيانات» */
   const S={};            // ملخص كل مشروع بعد تحميله
   let loadedOnce=false, refreshedOnce=false, animated=false, lastRead=0;
@@ -2961,28 +2959,28 @@ const Platform = (function(){
   const PROJECTS=[
     {id:'edu',name:'لوحة قسم التعليم',sub:'ملخص كل المشاريع',icon:'gauge',group:'الملخص',
      accent:'#475569',data:()=>({}),module:()=>EducationHub,apiUrl:''},
-    {id:'children',name:'مشروع كفالة الأطفال',sub:'الطفولة المكسورة',icon:'child',group:'الكفالة',
-     accent:'#0f6b54',data:()=>EMBEDDED_CHILDREN,module:()=>UnifiedAdapter.Children,meta:{title:'كفالة الأطفال · الطفولة المكسورة',noImg:true},
+    {id:'children',name:'مشروع الطفولة المكسورة',sub:'كفالة الأطفال',icon:'child',group:'المشاريع الحالية',
+     accent:'#0f6b54',data:()=>EMBEDDED_CHILDREN,module:()=>UnifiedAdapter.Children,meta:{title:'مشروع الطفولة المكسورة',noImg:true},
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=children'},
-    {id:'students',name:'مشروع الطلبة الجامعيين',sub:'الدعم الجامعي',icon:'cap',group:'التعليم الجامعي',
+    {id:'students',name:'مشروع الطلبة الجامعيين',sub:'الدعم الجامعي',icon:'cap',
      accent:'#2563a8',data:()=>EMBEDDED_STUDENTS,module:()=>UnifiedAdapter.University,meta:{title:'الطلبة الجامعيون · الدعم الجامعي',noImg:true},
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=students'},
-    {id:'school',name:'مشروع مدرسة ملهم للأيتام',sub:'إدلب',icon:'building',group:'المدارس',
+    {id:'school',name:'مشروع مدرسة ملهم للأيتام',sub:'إدلب',icon:'building',
      thumb:'assets/school-molham.jpg',
      accent:'#7c3aed',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school'},
-    {id:'school_fahd',name:'مشروع مدرسة فهد الراعي',sub:'مدارس التعليم',icon:'building',
+    {id:'school_gaza',name:'مشروع مدرسة غزة',sub:'مدارس التعليم',icon:'building',
+     accent:'#be123c',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة غزة',noImg:true},
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_gaza'},
+    {id:'campaigns',name:'حملات التعليم',sub:'برنامج دعم التعليم',icon:'wallet',
+     accent:'#a8792b',data:()=>EMBEDDED_CAMPAIGNS,module:()=>EduCampaigns,
+     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=campaigns'},
+    {id:'school_fahd',name:'مشروع مدرسة فهد الراعي',sub:'مدارس التعليم',icon:'building',group:'الأرشيف (مشاريع منتهية)',
      accent:'#0e7490',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة فهد الراعي',noImg:true},
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_fahd'},
     {id:'school_arsal',name:'مشروع مدرسة عرسال',sub:'مدارس التعليم',icon:'building',
      accent:'#b45309',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة عرسال',noImg:true},
      apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_arsal'},
-    {id:'school_gaza',name:'مشروع مدرسة غزة',sub:'مدارس التعليم',icon:'building',
-     accent:'#be123c',data:()=>EMBEDDED_ORPHANS_SCHOOL,module:()=>OrphansSchoolProject,meta:{title:'مدرسة غزة',noImg:true},
-     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=school_gaza'},
-    {id:'campaigns',name:'حملات التعليم',sub:'برنامج دعم التعليم',icon:'wallet',group:'الحملات',
-     accent:'#a8792b',data:()=>EMBEDDED_CAMPAIGNS,module:()=>EduCampaigns,
-     apiUrl:'https://script.google.com/macros/s/AKfycbzQ19ZHA-85xc1mI3mpw-_hZhXBNNzY3h_4_gmQRmYeMZdY7-py54NpWMf1753KYd0o/exec?project=campaigns'},
   ];
 
   let currentProject=null;
