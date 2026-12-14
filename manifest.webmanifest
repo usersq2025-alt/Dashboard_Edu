@@ -1,0 +1,19 @@
+{
+  "name": "منصّة إدارة المشاريع الإنسانية — قسم التعليم",
+  "short_name": "قسم التعليم",
+  "description": "لوحة متابعة مشاريع التعليم — فريق ملهم",
+  "id": "/Dashboard_Edu/",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#0f6b54",
+  "theme_color": "#0f6b54",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
