@@ -1226,6 +1226,10 @@ const StudentsProject = (function(){
     $('#sAcKpis').innerHTML=kpi('brand','users',RG.length,'طلاب لديهم بيانات أكاديمية','من '+DB.students.length+' طالب على المنصة')+kpi('brand','building',a.unis,'الجامعات')+kpi('gold','book',a.majors,'التخصصات')+kpi('warn','star',par,'قبول موازي','عام: '+gen)+kpi('ok','cap',ages.length?(ages.reduce((x,y)=>x+y,0)/ages.length).toFixed(1):'—','متوسط العمر',ages.length+' طالب بتاريخ ميلاد');
     countUp($('#sAcKpis'));
     const nt=$('#sAcNote'); if(nt) nt.innerHTML=RG.length<DB.students.length?`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx"><b>${ic('alert')} نطاق هذه الصفحة</b><p>من أصل ${DB.students.length} طالب: الجامعة مسجّلة لـ ${RG.filter(s=>has(s.university)).length}، والتخصص لـ ${RG.filter(s=>has(s.major)).length}، والسنة الدراسية لـ ${RG.filter(s=>has(s.year)).length}، ونوع القبول لـ ${gen+par}. كل مخطط أدناه يعدّ فقط من سُجّل له الحقل.</p></div></div>`:'';
+    const ACT=DB.students.filter(s=>s.isActive===true);
+    const miss=ACT.filter(s=>!has(s.university)||!has(s.major)||!has(s.year)||!has(s.admissionType));
+    if(nt&&ACT.length) nt.insertAdjacentHTML('beforeend',`<div class="panel" style="margin-bottom:14px"><h3>${ic('alert')} الطلاب النشطون على المنصة (${ACT.length}) — ${miss.length?`${miss.length} منهم بيانات أكاديمية ناقصة`:'بياناتهم الأكاديمية مكتملة'}</h3>
+      ${miss.length?`<div class="tw"><table class="t"><thead><tr><th>الصندوق</th><th>الاسم</th><th>الجامعة</th><th>التخصص</th><th>السنة</th><th>نوع القبول</th></tr></thead><tbody>${miss.map(s=>`<tr><td class="num">${esc(s.box)}</td><td>${esc(s.name)}</td>${['university','major','year','admissionType'].map(k=>has(s[k])?`<td>${esc(s[k])}</td>`:'<td style="color:var(--bad)">ناقص</td>').join('')}</tr>`).join('')}</tbody></table></div><p style="font-size:.8rem;color:var(--text3);margin:8px 0 0">المنصة لا تحفظ التخصص والسنة ونوع القبول؛ تُعبّأ في تبويب «جامعيون | بيانات الطلاب» في الشيت.</p>`:''}</div>`);
     $('#sAcUni').innerHTML=hbars(cnt(s=>s.university,8));
     $('#sAcMajor').innerHTML=hbars(cnt(s=>s.major,8),{color:cssv('--gold')});
     const yc=YEARS.map(y=>({label:y,value:RG.filter(s=>String(s.year||'').trim()===y).length})).filter(x=>x.value>0);
@@ -2515,22 +2519,24 @@ const EduCampaigns = (function(){
   const money=v=>n0(v)<0?'-'+usd(-n0(v)):usd(v);
   const TONE={ok:'#3B6D11',warn:'#BA7517',bad:'#A32D2D',mute:'#888780'};
   function setData(j){
-    DB.campaigns=(j.campaigns||[]).map(c=>({...c,required:n0(c.required),paid:n0(c.paid),balance:n0(c.balance),spent:n0(c.spent),pct:n0(c.pct),donationsCount:n0(c.donationsCount)}));
-    DB.snap=DB.campaigns.map(c=>String(c.lastUpdate||'')).sort().pop()||'';
+    DB.campaigns=(j.campaigns||[]).map(c=>({...c,required:n0(c.required),paid:n0(c.paid),balance:c.balance==null?null:n0(c.balance),spent:c.spent==null?null:n0(c.spent),pct:n0(c.pct),donationsCount:n0(c.donationsCount)}));
+    DB.snap=DB.campaigns.map(c=>String(c.liveAt||'')).sort().pop()||'';
+    DB.adminAt=DB.campaigns.map(c=>String(c.adminAt||'')).sort().pop()||'';
+    DB.notLive=DB.campaigns.filter(c=>!c.liveAt).length;
   }
   function agg(){return {};}
   const school=n=>{ if(!/مدرسة|روضة|مدارس|اوتاد|أوتاد/.test(n)) return ''; if(/غزة/.test(n)) return 'غزة'; if(/عرسال/.test(n)) return 'عرسال'; if(/فهد/.test(n)) return 'فهد الراعي'; if(/ادلب|إدلب|إعزاز|اعزاز/.test(n)) return 'ملهم / إدلب'; return ''; };
   const catOf=n=>/جامعة|جامعات|حُلم|حلم/.test(n)?'طلبة الجامعات':/مدرسة|روضة|مدارس|اوتاد|أوتاد|باص/.test(n)?'المدارس':/اكفل|سند|طلاب أيتام|عوناً لطالب|لنكن معهم|علّم يتيم|تسعة|تسعَة|طالب|الطالب|منحة|قرطاسية|قلم/.test(n)?'كفالة ودعم الطلاب':'أخرى';
   const bar=(p,tone)=>`<div style="height:8px;background:var(--bg2);border-radius:5px;overflow:hidden"><div style="width:${Math.max(0,Math.min(100,p))}%;height:100%;background:${TONE[tone]}"></div></div>`;
   const pctTone=p=>p>=75?'ok':p>=25?'warn':'bad';
-  const snapNote=()=>`<div class="alertbar" style="background:var(--warnsoft);border-inline-start:3px solid var(--warn)"><div class="tx"><b>${ic('clock')} لقطة من المنصة بتاريخ ${esc(DB.snap||'—')}</b><p>هذه الأرقام منسوخة من جدول «الحملات» على المنصة (برنامج دعم التعليم) ولا تتحدث آليًا بعد، لأن واجهة المنصة البرمجية لا تعرض الحملات. تُحدَّث بلصق صفوف جديدة في تبويب «حملات التعليم» في الشيت.</p></div></div>`;
+  const snapNote=()=>`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx"><b>${ic('check')} تحديث آلي كل 3 ساعات من موقع ملهم — آخر تحديث ${esc(DB.snap||'—')}</b><p>الهدف والمحصّل ونسبة التحقيق وعدد التبرعات تُقرأ آليًا من موقع ملهم، وتُضاف أي حملة جديدة في «برنامج دعم التعليم» تلقائيًا. <b>المصروف والرصيد</b> غير منشورين على الموقع، فهما آخر قيمة من لوحة الإدارة بتاريخ ${esc(DB.adminAt||'—')}.${DB.notLive?` ${DB.notLive} حملات مخفية عن الموقع تبقى على آخر قيمة من لوحة الإدارة.`:''}</p></div></div>`;
 
   function overview(){
     const C=DB.campaigns, A=C.filter(isAct);
     const sum=(L,f)=>L.reduce((a,c)=>a+f(c),0);
-    const aReq=sum(A,c=>c.required), aPaid=sum(A,c=>c.paid), aBal=sum(A,c=>c.balance);
+    const aReq=sum(A,c=>c.required), aPaid=sum(A,c=>c.paid), aBal=sum(A,c=>n0(c.balance));
     const aPct=aReq?Math.round(aPaid/aReq*100):0;
-    const neg=A.filter(c=>c.balance<0).sort((a,b)=>a.balance-b.balance);
+    const neg=A.filter(c=>c.balance!=null&&c.balance<0).sort((a,b)=>a.balance-b.balance);
     const slow=[];
     const flag=(c,t,txt)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span class="chip ${t}">${t==='bad'?'يحتاج قرارًا':'للمتابعة'}</span><div style="flex:1;font-size:.9rem;line-height:1.6"><b>${esc(c.name)}</b> — ${txt}</div></div>`;
     const alerts=neg.map(c=>flag(c,'bad',`المصروف ${money(c.spent)} أكبر من المحصّل ${money(c.paid)} — الرصيد على المنصة ${money(c.balance)}.`)).join('')+
@@ -2547,8 +2553,8 @@ const EduCampaigns = (function(){
         ${kpi('brand','building',A.length,'حملات نشطة',`من أصل ${C.length} حملة للبرنامج`)}
         ${kpi('ok','wallet',Math.round(aPaid),'المحصّل في الحملات النشطة ($)',`من هدف ${money(aReq)}`)}
         ${kpi('gold','percent',aPct,'نسبة تحقيق الهدف (النشطة)','إجمالي المحصّل ÷ إجمالي الهدف')}
-        ${kpi('gold','wallet',Math.round(sum(A,c=>c.spent)),'المصروف من الحملات النشطة ($)','كما على المنصة')}
-        ${kpi(aBal<0?'bad':'warn','calc',Math.round(aBal),'الرصيد في الحملات النشطة ($)','المحصّل − المصروف')}
+        ${kpi('gold','wallet',Math.round(sum(A,c=>n0(c.spent))),'المصروف من الحملات النشطة ($)','من لوحة الإدارة حتى '+(DB.adminAt||'—'))}
+        ${kpi(aBal<0?'bad':'warn','calc',Math.round(aBal),'الرصيد في الحملات النشطة ($)','من لوحة الإدارة حتى '+(DB.adminAt||'—'))}
       </div>
       <div class="slabel">ما يحتاج انتباهك <span class="hint">${neg.length+slow.length} ملاحظة</span></div>
       <div class="panel">${alerts||'<div style="color:var(--text3);padding:6px 0">لا ملاحظات على الحملات النشطة.</div>'}</div>
@@ -2578,7 +2584,7 @@ const EduCampaigns = (function(){
     $('#ecHead').querySelectorAll('th').forEach(th=>th.onclick=()=>{const c=th.dataset.c; if(sCol===c) sDir=-sDir; else {sCol=c; sDir=(c==='name'||c==='status')?1:-1;} drawList();});
     $('#ecBody').innerHTML=L.map(c=>{const t=c.balance<0?'bad':pctTone(c.pct); return `<tr><td class="num">${esc(c.id)}</td><td>${esc(c.name)}</td><td>${c.status==='نشطة'?'<span class="chip ok">نشطة</span>':'<span class="chip mute">مكتملة</span>'}</td><td class="num">${money(c.required)}</td><td class="num">${money(c.paid)}</td>
       <td style="min-width:120px"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1">${bar(c.pct,t)}</div><b class="num" style="font-size:.8rem">${c.pct}%</b></div></td>
-      <td class="num">${money(c.spent)}</td><td class="num" style="color:${c.balance<0?'var(--bad)':'inherit'};font-weight:${c.balance<0?800:400}">${money(c.balance)}</td><td class="num">${c.donationsCount}</td></tr>`;}).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--text3)">لا نتائج</td></tr>';
+      <td class="num">${c.spent==null?'—':money(c.spent)}</td><td class="num" style="color:${c.balance<0?'var(--bad)':'inherit'};font-weight:${c.balance<0?800:400}">${c.balance==null?'—':money(c.balance)}</td><td class="num">${c.donationsCount}</td></tr>`;}).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--text3)">لا نتائج</td></tr>';
     $('#ecCount').textContent=L.length+' حملة';
   }
 
