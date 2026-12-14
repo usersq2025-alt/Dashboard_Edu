@@ -811,6 +811,8 @@ const EMBEDDED_CAMPAIGNS = {campaigns:[],donations:[],generated:'',source:'none'
    =================================================================== */
 const ChildrenProject = (function(){
   const UNIT=50;
+  const amtSum=c=>Array.isArray(c.amounts)?c.amounts.reduce((a,x)=>a+n0(x),0):n0(c.paidMonths)*UNIT;
+  const amtMonth=(c,i)=>Array.isArray(c.amounts)?n0(c.amounts[i]):(paidNow(c)?UNIT:0);
   let DB={children:[],stats:[],logistics:[],months:MONTHS,currentMonth:'',currentMonthIndex:0};
   let cPage=1;
   let geoMap=null;
@@ -838,12 +840,12 @@ const ChildrenProject = (function(){
     const paid=ch.filter(paidNow).length,late=ch.length-paid;
     const yearMarks=ch.reduce((a,c)=>a+n0(c.paidMonths),0);
     return{total:ch.length,males,females,genderUnknown,orphans,paid,late,
-      coverage:ch.length?Math.round(paid/ch.length*100):0,monthValue:paid*UNIT,yearValue:yearMarks*UNIT,yearMarks};
+      coverage:ch.length?Math.round(paid/ch.length*100):0,monthValue:ch.reduce((a,c)=>a+amtMonth(c,DB.currentMonthIndex),0),yearValue:ch.reduce((a,c)=>a+amtSum(c),0),yearMarks,actual:ch.some(c=>Array.isArray(c.amounts))};
   }
   function workerStats(){
     const m={};DB.children.forEach(c=>{const w=c.fieldWorker||'غير محدّد';
       m[w]=m[w]||{name:w,kids:0,paidNow:0,late:0,marks:0,usd:0};m[w].kids++;
-      paidNow(c)?m[w].paidNow++:m[w].late++;m[w].marks+=n0(c.paidMonths);m[w].usd+=n0(c.paidMonths)*UNIT;});
+      paidNow(c)?m[w].paidNow++:m[w].late++;m[w].marks+=n0(c.paidMonths);m[w].usd+=amtSum(c);});
     return Object.values(m).sort((a,b)=>b.kids-a.kids);
   }
 
@@ -941,7 +943,7 @@ const ChildrenProject = (function(){
     if(aK('total'))K.push(kpi('brand','child',a.total,'إجمالي الأطفال','مسجّلون'));
     if(aK('paid'))K.push(kpi('ok','heart',a.paid,'مكفولون — '+DB.currentMonth,'تغطية '+a.coverage+'%'));
     if(aK('late'))K.push(kpi('bad','clock',a.late,'متأخّرون','في '+DB.currentMonth));
-    if(aK('monthValue'))K.push(kpi('gold','money',a.monthValue,'قيمة كفالة الشهر ($)',a.paid+' × $'+UNIT));
+    if(aK('monthValue'))K.push(kpi('gold','money',a.monthValue,'قيمة كفالة الشهر ($)',a.actual?'الوارد الفعلي لهذا الشهر':a.paid+' × $'+UNIT));
     if(aK('males'))K.push(kpi('male','mars',a.males,'ذكور'));
     if(aK('females'))K.push(kpi('female','venus',a.females,'إناث'));
     if(aK('orphans'))K.push(kpi('warn','crack',a.orphans,'الأيتام',Math.round(a.orphans/a.total*100)+'%'));
@@ -1031,7 +1033,7 @@ const ChildrenProject = (function(){
       <div class="ds"><h4>${ic('cap')} الأكاديمي</h4><div class="dg">${df('المرحلة',c.stage)}${df('الصف',c.grade)}${df('الانتظام',c.attendance)}${df('العمل السابق',c.prevWork)}${df('سبب الانقطاع',c.dropReason,true)}</div></div>
       <div class="ds"><h4>${ic('users')} المتابعة</h4><div class="dg">${df('الميداني',c.fieldWorker)}${df('تاريخ الزيارة',c.visitDate)}${df('احتياج إضافي',c.extraNeed)}${c.boxLink?`<div class="df full"><div class="k">رابط الصندوق</div><div class="vv"><a href="${esc(c.boxLink)}" target="_blank" rel="noopener">${ic('link')} فتح</a></div></div>`:''}</div></div>
       <div class="ds"><h4>${ic('cal')} سجل التبرّعات (${c.paidMonths} شهر)</h4><div class="dms">${cells}</div></div>
-      <div class="ds"><h4>${ic('money')} الكفالة المالية</h4><div class="dg">${df('أشهر التبرّع',c.paidMonths)}${df('إجمالي الكفالة',usd(n0(c.paidMonths)*UNIT))}${df('الحسم',(c.discount||0)+'%')}${df('الصافي',usd(c.net_usd||n0(c.paidMonths)*UNIT))}</div></div>`);
+      <div class="ds"><h4>${ic('money')} الكفالة المالية</h4><div class="dg">${df('أشهر التبرّع',c.paidMonths)}${df('إجمالي الكفالة',usd(amtSum(c)))}${df('الحسم',(c.discount||0)+'%')}${df('الصافي',usd(amtSum(c)*(1-n0(c.discount)/100)))}</div></div>`);
   }
   function df(k,v,full){return `<div class="df ${full?'full':''}"><div class="k">${k}</div><div class="vv">${(v===''||v==null)?'—':esc(v)}</div></div>`;}
   function initReports(){
@@ -2578,16 +2580,17 @@ const UnifiedAdapter = (function(){
     const C=j.children||[]; const year=(new Date(j.generated||Date.now())).getFullYear()||new Date().getFullYear();
     const students=[],donations=[];
     C.forEach(c=>{
-      const paid=n0(c.paidMonths);
+      const paid=n0(c.paidMonths); const hasA=Array.isArray(c.amounts); const tot=hasA?c.amounts.reduce((a,x)=>a+n0(x),0):paid*50;
       students.push({box:c.box,name:c.name,gender:c.gender,city:c.city,age:c.age,birthdate:c.birthdate,
         grade:c.grade||c.stage||'',healthStatus:c.psych||'',displaced:'',isOrphan:String(c.orphan).trim()==='نعم',
         guardian:c.fieldWorker?('الميداني: '+c.fieldWorker):'',boxLink:c.boxLink||'',
         isActive:c.platformStatus?c.isActive===true:!c.stopDate,platformStatus:c.platformStatus||(c.stopDate?'غير نشط':'نشط'),sponsored:String(c.curMark).trim()==='✓',sponsorStart:c.sponsorDate||'',stopDate:c.stopDate||'',
-        monthlyAmount:50,totalIn:paid*50,totalPaid:paid*50,remainingBalance:0,progressPct:Math.round(paid/12*100),
-        donationsCount:paid,months:{},lat:c.lat,lng:c.lng,lastSync:j.generated||''});
+        monthlyAmount:n0(c.monthly)||50,totalIn:tot,totalPaid:tot,remainingBalance:0,progressPct:Math.round(paid/12*100),
+        donationsCount:hasA?c.amounts.filter(x=>n0(x)>0).length:paid,months:{},lat:c.lat,lng:c.lng,lastSync:j.generated||''});
       MON.forEach((m,i)=>{
-        if(String((c.months||{})[m]||'').trim()==='✓') donations.push({box:c.box,name:c.name,paymentId:'CH-'+c.box+'-'+pad(i+1),
-          date:year+'-'+pad(i+1)+'-01',amount:50,netAmount:50,donorName:'',donorId:'',donorEmail:''});
+        const am=hasA?n0(c.amounts[i]):(String((c.months||{})[m]||'').trim()==='✓'?50:0);
+        if(am>0) donations.push({box:c.box,name:c.name,paymentId:'CH-'+c.box+'-'+pad(i+1),
+          date:year+'-'+pad(i+1)+'-01',amount:am,netAmount:am,donorName:'',donorId:'',donorEmail:''});
       });
     });
     return {students,donations,outgoing:[],generated:j.generated};
@@ -2601,7 +2604,7 @@ const UnifiedAdapter = (function(){
       remainingBalance:n0(s.balance),progressPct:0,donationsCount:n0(s.payCount),months:{},boxLink:s.boxLink||'',
       guardian:[s.university,s.major].filter(Boolean).join(' · '),lat:s.lat,lng:s.lng,lastSync:j.generated||''}));
     const donations=(j.payments||[]).filter(p=>n0(p.amountIn)>0).map(p=>({box:p.box,name:p.student||names[String(p.box)]||'',
-      paymentId:'UN-'+p.id,date:p.date,amount:n0(p.amountIn),netAmount:n0(p.amountIn),donorName:p.notes||'',donorId:'',donorEmail:''}));
+      paymentId:'UN-'+p.id,date:p.date,amount:n0(p.amountIn),netAmount:n0(p.amountIn),donorName:p.donorName||p.notes||'',donorId:'',donorEmail:''}));
     return {students,donations,outgoing:[],generated:j.generated};
   }
 
@@ -2656,7 +2659,7 @@ const UnifiedAdapter = (function(){
   const Children=make({legacy:ChildrenProject,adapt:adaptChildren,patchNouns:true,
     keep:[{id:'workers',from:'workers',label:'الميدانيون',icon:'users'}],
     hideFilters:['oStDisp','oStPay'],
-    financeNote:'لا يوجد سجل متبرعين لهذا المشروع. تُحسب كل «كفالة شهرية ✓» كتبرّع قيمته 50$ في أول ذلك الشهر (تقدير)، فالمبالغ تقديرية وليست من المنصة.'});
+    financeNote:'المبالغ هنا هي التبرعات الخارجية التي وصلت فعلًا إلى صندوق كل طفل على المنصة، مجمّعة حسب الشهر (قبل رسوم الدفع). اسم المتبرع غير معروض.'});
   const University=make({legacy:StudentsProject,adapt:adaptUniversity,patchNouns:false,
     keep:[{id:'academic',from:'academic',label:'التحليل الأكاديمي',icon:'cap'}],
     hideFilters:['oStDisp','oStHealth','oStSponsor','oStPay'],
@@ -2703,7 +2706,7 @@ const EducationHub = (function(){
     if(id==='children'){
       const C=d.children||[]; const paid=C.filter(c=>String(c.curMark).trim()==='✓').length;
       return {id,kind:'children',total:C.length,active:C.filter(c=>!c.stopDate).length,sponsored:paid,month:d.currentMonth||'',
-        income:C.reduce((a,c)=>a+n0(c.paidMonths),0)*50,estimated:true,ledger:d.ledgerDaily||[],
+        income:C.some(c=>Array.isArray(c.amounts))?C.reduce((a,c)=>a+c.amounts.reduce((x,y)=>x+n0(y),0),0):C.reduce((a,c)=>a+n0(c.paidMonths),0)*50,estimated:!C.some(c=>Array.isArray(c.amounts)),ledger:d.ledgerDaily||[],
         sync:0,readAt:tms(d.generated),genderKnown:pct(known(C,hasGender),C.length)};
     }
     if(id==='students'){
@@ -2853,7 +2856,7 @@ const EducationHub = (function(){
         <div style="color:var(--text3);font-size:.85rem;margin:10px 0">غير مربوط بالنظام الجديد بعد</div></div>`;
       const unit=s.kind==='children'?'طفل':s.kind==='campaigns'?'حملة':'طالب';
       let l1='',l2='';
-      if(s.kind==='children'){ l1=`${s.sponsored} بدفعة هذا الشهر · ${s.total-s.sponsored} بلا دفعة`; l2=`${money(s.income)} <small>(تقديري)</small>`; }
+      if(s.kind==='children'){ l1=`${s.sponsored} بدفعة هذا الشهر · ${s.total-s.sponsored} بلا دفعة`; l2=`${money(s.income)}${s.estimated?' <small>(تقديري)</small>':' <small>وصل فعلًا</small>'}`; }
       else if(s.kind==='school'){ l1=s.lowActive?'حالة الطلاب غير محدَّثة على المنصة':`${s.active} نشط · ${s.sponsored} مكفول`; l2=`وصل ${money(s.income)}`; }
       else if(s.kind==='university'){ l1='سجل أسماء فقط'; l2='بلا بيانات كفالة أو مبالغ'; }
       else { l1=`${s.active} نشطة من ${s.total} حملة`; l2=`محصّل ${money(s.income)} من ${money(s.required)}`+(s.negCount?` · <b style="color:var(--bad)">${s.negCount} بعجز</b>`:''); }
@@ -2998,7 +3001,7 @@ const EducationHub = (function(){
       ${q('ما معنى «إجمالي التسجيلات»؟','مجموع المسجّلين في مشاريع القسم. قد يظهر الشخص نفسه في أكثر من مشروع، لذلك لا نسمّيه «عدد المستفيدين الفريدين».')}
       ${q('ما الفرق بين التبرعات الواردة وما وصل للمدرسة؟','«الواردة» = كل تبرع دخل إلى صندوق الطالب. من كل تبرع يُنقل جزء إلى بند إداري وجزء تشغيلي وجزء لحملات، والباقي يصل للمدرسة. تظهر النسب في «أين تذهب تبرعات المدارس؟».')}
       ${q('ما «رسوم بوابات الدفع»؟','ما تقتطعه PayPal وStripe والبنوك من التبرع. معلومة منفصلة موجودة داخل صفحة «المتابعة المالية» لكل مدرسة.')}
-      ${q('المبالغ التقديرية','مبالغ كفالة الأطفال تقدير = أشهر الكفالة المسجّلة × 50$، وليست من سجل متبرعين.')}
+      ${q('مبالغ كفالة الأطفال','هي ما وصل فعلًا إلى صندوق كل طفل على المنصة (تبرعات خارجية قبل رسوم الدفع)، مجمّعة حسب الشهر. الطفل يُعدّ مكفولًا في شهر إذا وصله مبلغ كفالته الشهرية كاملًا.')}
       ${q('حداثة البيانات','الشريط أعلى الصفحة يبيّن هل البيانات محدّثة، وكم مشروعًا متصلًا، وآخر مزامنة للمدارس مع المنصة. إن ظهر أحمر فتحقّقوا قبل اعتماد الأرقام.')}
       </div></section>`;
   }
