@@ -3758,15 +3758,15 @@ else Platform.init();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; render(); });
   window.addEventListener('appinstalled', () => { deferred = null; localStorage.removeItem(KEY); render(); });
-  const canNotify = () => 'Notification' in window && (!isIOS || standalone());
+  const canNotify = () => false; /* الإشعارات موقوفة بقرار المستخدم (لا خدمة إرسال) */
   function need(){ const inst = !standalone() && mobile, notif = 'Notification' in window && Notification.permission === 'default' && canNotify(); return {inst, notif}; }
   function render(){
     const n = need(); if (snoozed() || (!n.inst && !n.notif)) { if (sheet) sheet.style.display = 'none'; return; }
     if (!sheet) { sheet = document.createElement('div'); sheet.id = 'pwaSheet'; sheet.dir = 'rtl'; document.body.appendChild(sheet); }
     let h = '';
     if (n.inst) {
-      h += '<h4>ثبّت اللوحة على شاشتك الرئيسية</h4><p>تفتح مثل أي تطبيق بضغطة واحدة، وبها يصلك تنبيه حين نحتاج منك تدقيق معلومات.</p>';
-      if (isIOS && !deferred) h += '<div class="ios">في الآيفون: اضغط زر <b>المشاركة</b> ⬆️ في أسفل Safari، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم افتح التطبيق من الشاشة الرئيسية وفعّل الإشعارات.</div>';
+      h += '<h4>ثبّت اللوحة على شاشتك الرئيسية</h4><p>تفتح مثل أي تطبيق بضغطة واحدة، </p>';
+      if (isIOS && !deferred) h += '<div class="ios">في الآيفون: اضغط زر <b>المشاركة</b> ⬆️ في أسفل Safari، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم افتحه من الشاشة الرئيسية.</div>';
       else if (!deferred) h += '<div class="ios">من قائمة المتصفح ⋮ اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>';
     } else if (n.notif) h += '<h4>فعّل الإشعارات</h4><p>سنرسل لك تنبيهًا عند الحاجة لتدقيق معلومات على اللوحة.</p>';
     h += '<div class="row">';
