@@ -3086,15 +3086,18 @@ const EducationHub = (function(){
 
 
   /* ===== التقرير المالي: كل ما وصل قسم التعليم من الخارج في فترة تختارها (صناديق الطلاب + الحملات) ===== */
+  /* حملات «الطفولة المكسورة» تتبع قسمًا آخر، لا تدخل أرقام التعليم (تطابق أرقام فريق ملهم لشهر 11) */
+  const NON_EDU=new Set(['965','541','368','247']);
   function repCalc(R){
     const inR=d=>!!d&&(!R.from||d>=R.from)&&(!R.to||d<=R.to);
     const F=finStats(finRows()||[],R); const cs=(S.campaigns&&!S.campaigns.failed)?S.campaigns:null;
     const info={}; (cs?cs.list:[]).forEach(c=>info[c.id]=c);
-    const per={}, life={}, mo={}; let cn=0, cu=0;
+    const per={}, life={}, mo={}; let cn=0, cu=0, xn=0, xu=0;
     (cs?cs.don:[]).forEach(x=>{ const l=life[x[1]]||(life[x[1]]={n:0,u:0}); l.n+=x[2]; l.u+=x[3];
-      if(!inR(x[0])) return; const a=per[x[1]]||(per[x[1]]={id:x[1],n:0,u:0}); a.n+=x[2]; a.u+=x[3]; cn+=x[2]; cu+=x[3]; const m=x[0].slice(0,7); mo[m]=(mo[m]||0)+x[3]; });
+      if(!inR(x[0])) return;
+      if(NON_EDU.has(String(x[1]))){ xn+=x[2]; xu+=x[3]; return; }   /* حملات ليست من قسم التعليم: خارج الإجمالي */ const a=per[x[1]]||(per[x[1]]={id:x[1],n:0,u:0}); a.n+=x[2]; a.u+=x[3]; cn+=x[2]; cu+=x[3]; const m=x[0].slice(0,7); mo[m]=(mo[m]||0)+x[3]; });
     const rows=Object.values(per).sort((a,b)=>b.u-a.u);
-    return {F,T:F.T,rows,cn,cu,life,info,cs,mo,total:F.T.inc+cu,totalN:F.T.cnt+cn};
+    return {F,T:F.T,rows,cn,cu,xn,xu,life,info,cs,mo,total:F.T.inc+cu,totalN:F.T.cnt+cn};
   }
   function reportBody(){
     const R=periodRange(); const D=repCalc(R); const T=D.T;
@@ -3127,7 +3130,7 @@ const EducationHub = (function(){
         ${card('إلى حملات التعليم',money(D.cu),fmt(D.cn)+' تبرّعًا في '+fmt(D.rows.length)+' حملة')}
         ${card('الصافي بعد رسوم الدفع (للصناديق)',money(T.inc-T.fee),'رسوم الحملات غير معلنة على الموقع')}
       </div>
-      <p style="font-size:.8rem;color:var(--text3);margin:6px 0 0">الإجمالي = تبرعات خارجية جديدة فقط. ما يُحوَّل بين الصناديق والحملات لا يُحسب هنا حتى لا يتكرر المبلغ مرتين.</p></div>
+      <p style="font-size:.8rem;color:var(--text3);margin:6px 0 0">الإجمالي = تبرعات خارجية جديدة فقط. ما يُحوَّل بين الصناديق والحملات لا يُحسب هنا حتى لا يتكرر المبلغ مرتين.${D.xn?` مستثنى من الإجمالي: حملات «الطفولة المكسورة» (ليست للتعليم) — ${fmt(D.xn)} تبرّعًا بقيمة ${money(D.xu)} في هذه الفترة.`:''}</p></div>
 
     <div class="slabel">تبرعات صناديق الطلاب في الفترة</div>
     <div class="panel" style="margin-bottom:16px"><div class="tw"><table class="t"><thead><tr><th>المشروع</th><th>الوارد ($)</th><th>عدد التبرعات</th><th>رسوم الدفع ($)</th><th>الصافي ($)</th></tr></thead><tbody>${D.F.rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="num">${money(r.inc)}</td><td class="num">${fmt(r.cnt)}</td><td class="num">${money(r.fee)}</td><td class="num">${money(r.inc-r.fee)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">لا حركة في هذه الفترة</td></tr>'}<tr style="font-weight:800"><td>المجموع</td><td class="num">${money(T.inc)}</td><td class="num">${fmt(T.cnt)}</td><td class="num">${money(T.fee)}</td><td class="num">${money(T.inc-T.fee)}</td></tr></tbody></table></div>
