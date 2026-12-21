@@ -1594,7 +1594,7 @@ const OrphansSchoolProject = (function(){
     });
     const paidSet=new Set(donationsInRange.map(d=>String(d.box)));
     /* طلاب الفترة = من كفالته مسجّلة بتاريخ يغطيها، أو من وصلته دفعة فعلًا فيها (حتى لو بلا تاريخ كفالة أو غير نشط الآن) */
-    let S=DB.students.filter(s=>(existedDuring(s)&&(!ovActiveOnly||isActiveStudent(s)))||paidSet.has(String(s.box)));
+    let S=ovActiveOnly?DB.students.filter(isActiveStudent):DB.students;   /* عدد الطلاب = كما في الورشة (نشطون الآن)؛ الفترة تحدّد المبالغ ومن وصلته دفعة */
     const a=aggFromList_(S);
     a.sponsored=S.filter(s=>paidSet.has(String(s.box))).length; a.unsponsored=S.length-a.sponsored;   /* مكفول بالفترة = وصلته دفعة فيها */
     a.periodDonationsTotal=donationsInRange.reduce((x,d)=>x+donationGross_(d),0);
@@ -1801,7 +1801,9 @@ const OrphansSchoolProject = (function(){
         kpi('warn','calc',Math.round(totalFee),FEE_LABEL+' ($)')+
         kpi('gold','trend',list.length,'عدد التبرعات')+
         kpi('gold','users',donors,'عدد المتبرعين')+
-        kpi('warn','child',students,'طلاب مستفيدون');
+        kpi('warn','child',students,'طلاب مستفيدون')+
+        (()=>{const o={};(DB.outgoing||[]).forEach(x=>{const day=String(x.date||'').slice(0,10); if(from&&day<from)return; if(to&&day>to)return; if(city&&studentCity[String(x.box)]!==city)return; o[x.category]=(o[x.category]||0)+x.amount;});
+          return kpi('ok','wallet',Math.round(o['نقل إلى المدرسة']||0),'حُوّل للمدرسة بالفترة ($)','حركة تحويل فعلية، وقد تشمل رصيد شهور سابقة')+kpi('warn','calc',Math.round((o['حسم إداري']||0)+(o['حسم تشغيلي']||0)),'حسم إداري وتشغيلي بالفترة ($)');})();
       countUp($('#oFinKpis'));
       const byM={},byMNet={};
       list.forEach(d=>{const m=String(d.date||'').slice(0,7);if(m.length===7){byM[m]=(byM[m]||0)+donationGross_(d);byMNet[m]=(byMNet[m]||0)+donationNet_(d);}});
@@ -1936,7 +1938,7 @@ const OrphansSchoolProject = (function(){
       if(mode==='historical'){
         banner.innerHTML=`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx">
           <b>${ic('cal')} عرض تاريخي${ovActiveOnly?' + نشط فقط':''} — من ${ovFrom||'بداية السجل'} إلى ${ovTo||'اليوم'}</b>
-          <p>طلاب الفترة = من كفالته مسجّلة بتاريخ يغطيها، أو من وصلته دفعة فعلًا فيها. «مكفول» = وصلته دفعة بالفترة، و«غير مكفول» = ظهر في الفترة دون دفعة. المبالغ والأعداد لكل تبرعات المدرسة بتواريخها الفعلية.</p></div></div>`;
+          <p>عدد الطلاب هو الطلاب النشطون الآن (مطابق للورشة). «مكفول» = وصلته دفعة بالفترة، و«غير مكفول» = نشط ولم تصله دفعة فيها. «طلاب وصلتهم دفعة» تشمل أيضًا غير النشطين حاليًا. المبالغ لكل تبرعات المدرسة بتواريخها الفعلية.</p></div></div>`;
       }else if(mode==='active-only'){
         banner.innerHTML=`<div class="alertbar" style="background:var(--oksoft);border-inline-start:3px solid var(--ok)"><div class="tx">
           <b>${ic('check')} العرض الافتراضي: الطلاب النشطون</b><p>المؤشرات والمخططات أدناه للنشطين فقط. لاختيار كل المسجّلين اضغطي «إجمالي الطلاب».</p></div></div>`;
@@ -1952,7 +1954,7 @@ const OrphansSchoolProject = (function(){
       <button class="btn pri" onclick="Platform.goPage('students')">${ic('chev')} عرض الطلاب</button></div>`:'';
 
     const K=[];
-    if(aK('total'))K.push(kpi('brand','child',a.total,mode==='historical'?'طلاب الفترة':'إجمالي الطلاب',mode==='historical'?'كفالتهم مسجّلة بالفترة أو وصلتهم دفعة · من أصل '+DB.students.length:'مسجّلون'));
+    if(aK('total'))K.push(kpi('brand','child',a.total,mode==='historical'?(ovActiveOnly?'طلاب نشطون (كما في الورشة)':'إجمالي الطلاب'):'إجمالي الطلاب',mode==='historical'?'عددهم الحالي · الفترة تغيّر المبالغ والدفعات فقط':'مسجّلون'));
     if(aK('males'))K.push(kpi('male','mars',a.males,'ذكور'));
     if(aK('females'))K.push(kpi('female','venus',a.females,'إناث'));
     if(aK('sponsored'))K.push(kpi('ok','heart',a.sponsored,'مكفولون',(mode==='historical'?'وصلتهم دفعة بالفترة · ':'')+'تغطية '+cov+'%'));
