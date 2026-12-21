@@ -1802,8 +1802,11 @@ const OrphansSchoolProject = (function(){
         kpi('gold','trend',list.length,'عدد التبرعات')+
         kpi('gold','users',donors,'عدد المتبرعين')+
         kpi('warn','child',students,'طلاب مستفيدون')+
-        (()=>{const o={};(DB.outgoing||[]).forEach(x=>{const day=String(x.date||'').slice(0,10); if(from&&day<from)return; if(to&&day>to)return; if(city&&studentCity[String(x.box)]!==city)return; o[x.category]=(o[x.category]||0)+x.amount;});
-          return kpi('ok','wallet',Math.round(o['نقل إلى المدرسة']||0),'حُوّل للمدرسة بالفترة ($)','حركة تحويل فعلية، وقد تشمل رصيد شهور سابقة')+kpi('warn','calc',Math.round((o['حسم إداري']||0)+(o['حسم تشغيلي']||0)),'حسم إداري وتشغيلي بالفترة ($)');})();
+        (()=>{const o={}; const bulk={}; (DB.outgoing||[]).forEach(x=>{ if(x.category==='نقل إلى المدرسة'){const d=String(x.date||'').slice(0,10); bulk[d]=(bulk[d]||0)+1;} });
+          /* نقل رصيد بداية الشهر (أول 3 أيام، دفعة جماعية) يخصّ الشهر السابق، فيُنسب إليه */
+          const effDay=x=>{const d=String(x.date||'').slice(0,10); if(x.category==='نقل إلى المدرسة'&&bulk[d]>=20&&+d.slice(8,10)<=3){const t=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,0)); return t.toISOString().slice(0,10);} return d;};
+          (DB.outgoing||[]).forEach(x=>{const day=effDay(x); if(from&&day<from)return; if(to&&day>to)return; if(city&&studentCity[String(x.box)]!==city)return; o[x.category]=(o[x.category]||0)+x.amount;});
+          return kpi('ok','wallet',Math.round(o['نقل إلى المدرسة']||0),'حُوّل للمدرسة عن الفترة ($)','رصيد نهاية الفترة؛ نقل بداية الشهر يُنسب للشهر السابق')+kpi('warn','calc',Math.round((o['حسم إداري']||0)+(o['حسم تشغيلي']||0)),'حسم إداري وتشغيلي بالفترة ($)');})();
       countUp($('#oFinKpis'));
       const byM={},byMNet={};
       list.forEach(d=>{const m=String(d.date||'').slice(0,7);if(m.length===7){byM[m]=(byM[m]||0)+donationGross_(d);byMNet[m]=(byMNet[m]||0)+donationNet_(d);}});
