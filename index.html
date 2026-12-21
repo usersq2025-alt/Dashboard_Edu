@@ -1623,9 +1623,8 @@ const OrphansSchoolProject = (function(){
       <p>${bits.join(' · ')} — يُعرض ${n} طالباً في هذا التبويب. غيّري النطاق من «النظرة العامة».</p></div></div>`;
   }
   function updateScopeBanners_(){
-    ['#oFinScope','#oStScope'].forEach(sel=>{
-      const el=$(sel); if(el) el.innerHTML=overviewScopeBannerHtml_();
-    });
+    const st=$('#oStScope'); if(st) st.innerHTML=overviewScopeBannerHtml_();
+    const fs=$('#oFinScope'); if(fs) fs.innerHTML=`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand);margin-bottom:14px"><div class="tx"><b>${ic('wallet')} كل تبرعات المدرسة</b><p>المبالغ هنا تشمل كل الطلاب (نشط وغير نشط) ضمن التاريخ المحدد. لا يؤثر عليها نطاق «النظرة العامة»؛ فقط التاريخ والمدينة والبحث.</p></div></div>`;
   }
   function refreshTabsFromOverviewScope_(){
     updateScopeBanners_();
@@ -1764,7 +1763,7 @@ const OrphansSchoolProject = (function(){
   </section>`;}
   let renderFinance_=null;
   function buildFinance(){
-    const base=scopedStudents_();
+    const base=DB.students;   /* المتابعة المالية لكل تبرعات المدرسة، لا لتبرعات من يطابق نطاق النظرة العامة فقط */
     $('#oFinCity').innerHTML='<option value="">كل المدن</option>'+[...new Set(base.map(s=>s.city))].filter(Boolean).sort().map(c=>`<option>${esc(c)}</option>`).join('');
     if($('#oFinFrom')&&!$('#oFinFrom').value&&ovFrom) $('#oFinFrom').value=ovFrom;
     if($('#oFinTo')&&!$('#oFinTo').value&&ovTo) $('#oFinTo').value=ovTo;
@@ -1778,13 +1777,10 @@ const OrphansSchoolProject = (function(){
     }
     const studentCity={}; // يُحدَّث داخل الرسم من النطاق الحالي
     renderFinance_=()=>{
-      const base=scopedStudents_();
-      const allowed=new Set(base.map(s=>String(s.box)));
-      base.forEach(s=>{studentCity[String(s.box)]=s.city;});
+      DB.students.forEach(s=>{studentCity[String(s.box)]=s.city;});
       const from=$('#oFinFrom').value,to=$('#oFinTo').value;
       const q=($('#oFinSearch').value||'').trim().toLowerCase(),city=$('#oFinCity').value;
       const list=DB.donations.filter(d=>{
-        if(!allowed.has(String(d.box)))return false;
         const day=String(d.date||'').slice(0,10);
         if(from&&day<from)return false;
         if(to&&day>to)return false;
