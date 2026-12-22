@@ -2683,7 +2683,7 @@ const EduCampaigns = (function(){
   /* ====== تفاصيل مرئية لكل مؤشر (بطاقة جانبية) ====== */
   const PAL=['#0f6b54','#BA7517','#4a5fa8','#A32D2D','#2a8aa3','#8a4fa0','#6b8e23','#888780'];
   const f0=v=>Math.round(n0(v)).toLocaleString('en-US');
-  const purposeOf=x=>{ const m=String(x.notes||'').match(/Item:\s*(.*)$/); const t=(m?m[1]:'').replace(/^ITEM\s*\d+\s*/i,'').trim(); return t||'غير محدد'; };
+  const purposeOf=x=>{ const n=String(x.notes||'').replace(/^—$/,''); const m=n.match(/Item:\s*(.*)$/); let t=(m?m[1]:n.replace(/Payment Request:\s*\S+\s*\|?/i,'')).replace(/^ITEM\s*\d+\s*/i,'').replace(/\s+/g,' ').trim(); return t||'غير محدد'; };
   const PCAT=[[/راتب|رواتب|أجور|اجور/,'رواتب'],[/ايجار|إيجار|اجار|إجار|أجار/,'إيجارات'],[/مواصلات|بورتر|توصيل|نقل/,'مواصلات ونقل'],[/مازوت|غاز|مدفئ|تدفئة|وقود|بنزين/,'تدفئة ووقود'],[/كهرباء|ماء|نت\b|انترنت|إنترنت|هاتف|اتصالات/,'خدمات (كهرباء · ماء · إنترنت)'],[/قرطاسية|دفتر|قلم|ألوان|الوان|شريط|عيدان|ورق|ختم|حقيب|كتب|كتاب|فرشة|غراء|لاصق/,'قرطاسية ومستلزمات تعليمية'],[/غذاء|طعام|وجبة|سلة|خبز/,'غذاء']];
   const catP=t=>{ for(const [re,n] of PCAT) if(re.test(t)) return n; return 'مصاريف أخرى'; };
   const ledgerRows=()=>{ const out=[]; DB.campaigns.forEach(c=>{ const F=DB.fundBy[String(c.id)]; if(!F) return; F.forEach(x=>{ if(inR(x.date)) out.push({...x,cname:c.name,k:kindOf(x.type)}); }); }); return out; };
