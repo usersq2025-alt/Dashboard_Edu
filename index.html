@@ -214,6 +214,13 @@ table.t tfoot td{padding:12px 14px;font-weight:800;background:var(--surface2);bo
 /* ---- drawer ---- */
 .dbg{position:fixed;inset:0;background:rgba(10,16,14,.5);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;z-index:1400}
 .dbg.open{opacity:1;visibility:visible}
+.ldwrap{padding:4px 2px}.lds{text-align:center;padding:6px 0 10px}.ldbig{font-size:2.1rem;font-weight:800;color:var(--brand)}.ldsub{color:var(--text3);font-size:.86rem}
+.ldsec{margin-top:16px}.ldsec h4{margin:0 0 8px;font-size:.98rem}
+.ldrow{display:grid;grid-template-columns:1fr 90px;grid-template-areas:'l v' 'b b';gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.ldrow .ldl{grid-area:l;display:flex;flex-direction:column;font-size:.85rem;line-height:1.35}.ldrow .ldl span{color:var(--text3);font-size:.74rem}.ldrow .ldv{grid-area:v;text-align:end;font-weight:700}.ldrow .ldb{grid-area:b;height:7px;background:var(--bg2);border-radius:5px;overflow:hidden}.ldrow .ldb i{display:block;height:100%;border-radius:5px}
+.ldd{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:4px 10px}.ldd summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 0;list-style:none}.ldd summary i{width:10px;height:10px;border-radius:3px}.ldd summary b{flex:1}
+.ldi{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:.84rem}.ldi>span:first-child{flex:1}.ldc{color:var(--text3);font-size:.74rem;max-width:42%}
+.ldstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.ldstats>div{background:var(--bg2);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;gap:2px}.ldstats b{font-size:1.1rem}.ldstats span{font-size:.74rem;color:var(--text3)}
 .drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,94vw);background:var(--bg);box-shadow:var(--shl);transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.4,0,.2,1),visibility .3s;z-index:1500;overflow-y:auto}
 .drawer.open{transform:translateX(0);visibility:visible}
 .dh{padding:22px;background:var(--brand);color:#fff;position:relative}
@@ -2658,19 +2665,67 @@ const EduCampaigns = (function(){
     const {per,T}=ledgerAgg(); const box=$('#ecOvKpis'); if(!box) return;
     const none=!T.camps;
     box.innerHTML=none?`<div class="panel" style="grid-column:1/-1;color:var(--text3)">لا حركات في هذه الفترة.</div>`:
-      kpi('ok','wallet',Math.round(T.g),'تبرع وارد ($)',T.n+' تبرعًا في '+Object.values(per).filter(a=>a.n).length+' حملة')+
-      kpi('gold','calc',Math.round(T.fee),'رسوم بوابات الدفع ($)')+
-      kpi('warn','calc',Math.round(T.adm),'حسم إداري ($)')+
-      kpi('warn','calc',Math.round(T.ops),'حسم تشغيلي ($)')+
-      (T.oth>0.5?kpi('warn','calc',Math.round(T.oth),'منقولة (صادرة) أخرى ($)'):'')+
-      kpi('brand','calc',Math.round(T.inn),'منقولة (واردة) ($)','نقل من صناديق أخرى إلى حملات')+
-      kpi('bad','wallet',Math.round(T.out),'صرف تبرع ($)',T.nOut+' حركة');
+      kpi('ok','wallet',Math.round(T.g),'تبرع وارد ($)',T.n+' تبرعًا في '+Object.values(per).filter(a=>a.n).length+' حملة',null,'ec:in')+
+      kpi('gold','calc',Math.round(T.fee),'رسوم بوابات الدفع ($)',null,null,'ec:fee')+
+      kpi('warn','calc',Math.round(T.adm),'حسم إداري ($)',null,null,'ec:adm')+
+      kpi('warn','calc',Math.round(T.ops),'حسم تشغيلي ($)',null,null,'ec:ops')+
+      (T.oth>0.5?kpi('warn','calc',Math.round(T.oth),'منقولة (صادرة) أخرى ($)',null,null,'ec:oth'):'')+
+      kpi('brand','calc',Math.round(T.inn),'منقولة (واردة) ($)','اضغط: من أين وإلى أيّ حملة',null,'ec:inn')+
+      kpi('bad','wallet',Math.round(T.out),'صرف تبرع ($)',T.nOut+' حركة — اضغط: أين ولماذا',null,'ec:out');
     const rows=Object.values(per).sort((a,b)=>(b.g+b.inn+b.out)-(a.g+a.inn+a.out)).slice(0,12);
     $('#ecOvBody').innerHTML=rows.map(a=>`<tr data-cid="${esc(a.c.id)}" style="cursor:pointer"><td><b>${esc(a.c.name)}</b> <span style="color:var(--text3)">#${esc(a.c.id)}</span></td><td class="num">${a.n?money(a.g):'—'}</td><td class="num">${a.n||'—'}</td><td class="num">${a.inn?money(a.inn):'—'}</td><td class="num">${a.out?money(a.out):'—'}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">لا حركات</td></tr>';
     $('#ecOvBody').querySelectorAll('tr[data-cid]').forEach(tr=>tr.onclick=()=>{ try{Platform.goPage('list');}catch(_){} showDetail(tr.dataset.cid); });
     const m=$('#ecOvMeta'); if(m) m.textContent=(fFrom||fTo?rangeLbl()+' · ':'')+Object.keys(DB.fundBy).length+' حملة لها بيانات صندوق من الورشة';
+    box.onclick=e=>{ const k=e.target.closest('[data-go]'); if(!k||!/^ec:/.test(k.dataset.go)) return; openLedger(k.dataset.go.slice(3)); };
     try{countUp(box);}catch(_){}
   }
+
+  /* ====== تفاصيل مرئية لكل مؤشر (بطاقة جانبية) ====== */
+  const PAL=['#0f6b54','#BA7517','#4a5fa8','#A32D2D','#2a8aa3','#8a4fa0','#6b8e23','#888780'];
+  const f0=v=>Math.round(n0(v)).toLocaleString('en-US');
+  const purposeOf=x=>{ const m=String(x.notes||'').match(/Item:\s*(.*)$/); const t=(m?m[1]:'').replace(/^ITEM\s*\d+\s*/i,'').trim(); return t||'غير محدد'; };
+  const PCAT=[[/راتب|رواتب|أجور|اجور/,'رواتب'],[/ايجار|إيجار|اجار|إجار|أجار/,'إيجارات'],[/مواصلات|بورتر|توصيل|نقل/,'مواصلات ونقل'],[/مازوت|غاز|مدفئ|تدفئة|وقود|بنزين/,'تدفئة ووقود'],[/كهرباء|ماء|نت\b|انترنت|إنترنت|هاتف|اتصالات/,'خدمات (كهرباء · ماء · إنترنت)'],[/قرطاسية|دفتر|قلم|ألوان|الوان|شريط|عيدان|ورق|ختم|حقيب|كتب|كتاب|فرشة|غراء|لاصق/,'قرطاسية ومستلزمات تعليمية'],[/غذاء|طعام|وجبة|سلة|خبز/,'غذاء']];
+  const catP=t=>{ for(const [re,n] of PCAT) if(re.test(t)) return n; return 'مصاريف أخرى'; };
+  const ledgerRows=()=>{ const out=[]; DB.campaigns.forEach(c=>{ const F=DB.fundBy[String(c.id)]; if(!F) return; F.forEach(x=>{ if(inR(x.date)) out.push({...x,cname:c.name,k:kindOf(x.type)}); }); }); return out; };
+  const groupBy=(L,keyf,valf)=>{ const g={}; L.forEach(r=>{ const k=keyf(r); const o=g[k]=g[k]||{k,v:0,n:0,rows:[]}; o.v+=valf(r); o.n++; o.rows.push(r); }); return Object.values(g).sort((a,b)=>b.v-a.v); };
+  const hbars=(items,tot,color,attr)=>{ const mx=items[0]?items[0].v:1; return items.map((o,i)=>`<div class="ldrow" ${attr?`data-${attr}="${esc(o.id||o.k)}" style="cursor:pointer"`:''}><div class="ldl"><b>${esc(o.label||o.k)}</b><span>${o.n} حركة · ${Math.round(o.v/(tot||1)*100)}%</span></div><div class="ldb"><i style="width:${Math.max(2,o.v/mx*100)}%;background:${color||PAL[i%PAL.length]}"></i></div><div class="ldv num">${money(o.v)}</div></div>`).join(''); };
+  const donut=(items,tot)=>{ let off=0; const R=44, C=2*Math.PI*R; const segs=items.slice(0,7).map((o,i)=>{ const len=o.v/(tot||1)*C; const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${PAL[i%PAL.length]}" stroke-width="20" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off+=len; return el; }).join(''); return `<svg viewBox="0 0 120 120" width="150" height="150" style="flex:none">${segs}<text x="60" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${f0(tot)}</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#888">دولار</text></svg>`; };
+  const legend=(items,tot,att)=>items.slice(0,7).map((o,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.86rem"><i style="width:11px;height:11px;border-radius:3px;background:${PAL[i%PAL.length]};flex:none"></i><span style="flex:1">${esc(o.label||o.k)}</span><b class="num">${money(o.v)}</b><span style="color:var(--text3);min-width:34px;text-align:end">${Math.round(o.v/(tot||1)*100)}%</span></div>`).join('');
+  function timeline(L,valf){ const d={}; L.forEach(r=>{ const k=String(r.date).slice(0,10); d[k]=(d[k]||0)+valf(r); }); const ks=Object.keys(d).sort(); if(!ks.length) return ''; const a=new Date(ks[0]), z=new Date(ks[ks.length-1]); const days=[]; for(let t=new Date(a);t<=z;t.setDate(t.getDate()+1)){ const k=t.toISOString().slice(0,10); days.push([k,d[k]||0]); } const mx=Math.max(...days.map(x=>x[1]))||1, W=460, H=84, bw=Math.max(2,W/days.length-2); return `<svg viewBox="0 0 ${W} ${H+16}" width="100%" style="display:block">${days.map((x,i)=>{ const h=x[1]/mx*H; return `<rect x="${i*(W/days.length)}" y="${H-h}" width="${bw}" height="${Math.max(h,x[1]?2:0)}" rx="2" fill="${PAL[0]}" opacity=".85"><title>${x[0]}: ${f0(x[1])}$</title></rect>`; }).join('')}<text x="0" y="${H+13}" font-size="9" fill="#888">${days[0][0]}</text><text x="${W}" y="${H+13}" font-size="9" fill="#888" text-anchor="end">${days[days.length-1][0]}</text></svg>`; }
+  function flowSvg(items,tot){ const RH=40, n=items.length, Hh=n*RH, W=150; const mx=tot||1; let acc=0; const rib=items.map((o,i)=>{ const share=o.v/mx; const ys=(acc+share/2)*Hh; acc+=share; const yc=i*RH+RH/2; const th=Math.max(3,share*Hh*0.86); return `<path d="M ${W} ${ys} C ${W*0.45} ${ys}, ${W*0.55} ${yc}, 0 ${yc}" stroke="${PAL[i%PAL.length]}" stroke-width="${th}" fill="none" opacity=".45"/>`; }).join(''); const rows=items.map((o,i)=>`<div style="height:${RH}px;display:flex;align-items:center;gap:8px;cursor:pointer" data-cid="${esc(o.id)}"><i style="width:10px;height:10px;border-radius:3px;background:${PAL[i%PAL.length]};flex:none"></i><span style="flex:1;font-size:.84rem;line-height:1.3"><b>${esc(o.label)}</b></span><b class="num">${money(o.v)}</b></div>`).join(''); return `<div style="display:flex;align-items:stretch;gap:0;direction:rtl"><div style="width:92px;flex:none;border-radius:12px;background:${PAL[0]};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:.8rem;line-height:1.5"><b>صناديق المستفيدين</b><span class="num" style="font-size:1.05rem;font-weight:800">${money(tot)}</span></div><svg viewBox="0 0 ${W} ${Hh}" width="${W*0.6}" height="${Hh}" preserveAspectRatio="none" style="flex:none;transform:scaleX(-1)">${rib}</svg><div style="flex:1;min-width:0">${rows}</div></div>`; }
+  function openLedger(kind){
+    const R=ledgerRows(); const sel={in:r=>r.k==='in',fee:r=>r.k==='in'&&r.fee>0,adm:r=>r.k==='trf'&&/إدار/.test(r.desc),ops:r=>r.k==='trf'&&/تشغيل/.test(r.desc),oth:r=>r.k==='trf'&&!/إدار|تشغيل/.test(r.desc),inn:r=>r.k==='trfin',out:r=>r.k==='out'}[kind]; if(!sel) return;
+    const L=R.filter(sel); const valf=kind==='fee'?(r=>r.fee):(r=>r.amt); const tot=L.reduce((a,r)=>a+valf(r),0);
+    const T={in:'تبرع وارد',fee:'رسوم بوابات الدفع',adm:'حسم إداري',ops:'حسم تشغيلي',oth:'منقولة (صادرة) أخرى',inn:'منقولة (واردة)',out:'صرف تبرع'}[kind];
+    const IC={in:'↓',fee:'٪',adm:'−',ops:'−',oth:'→',inn:'⇢',out:'↑'}[kind];
+    const byC=groupBy(L,r=>r.cid,valf).map(o=>({...o,id:o.k,label:o.rows[0].cname}));
+    let body=`<div class="lds"><div class="ldbig num">${money(tot)}</div><div class="ldsub">${L.length} حركة في ${byC.length} حملة · ${esc(rangeLbl())}</div></div>`;
+    const sec=(t,h)=>`<div class="ldsec"><h4>${t}</h4>${h}</div>`;
+    if(kind==='out'){
+      const byP=groupBy(L,r=>catP(purposeOf(r)),valf);
+      body+=sec('أين صُرف؟ (حسب الحملة)',hbars(byC,tot,null,'cid'));
+      body+=sec('لماذا صُرف؟ (حسب الغرض)',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${donut(byP,tot)}<div style="flex:1;min-width:190px">${legend(byP,tot)}</div></div>`+byP.map((o,i)=>{ const it=groupBy(o.rows,r=>purposeOf(r),valf); return `<details class="ldd"><summary><i style="background:${PAL[i%PAL.length]}"></i><b>${esc(o.k)}</b><span class="num">${money(o.v)}</span></summary>${it.map(q=>`<div class="ldi"><span>${esc(q.k)}${q.n>1?' ×'+q.n:''}</span><span class="ldc">${[...new Set(q.rows.map(r=>short(r.cname)))].slice(0,2).map(esc).join(' · ')}</span><b class="num">${money(q.v)}</b></div>`).join('')}</details>`; }).join(''));
+      body+=sec('كل حركات الصرف',`<div class="tw"><table class="t"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>الحملة</th></tr></thead><tbody>${L.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>`<tr><td class="num" style="white-space:nowrap">${esc(String(r.date).slice(0,10))}</td><td class="num"><b>${money(r.amt)}</b></td><td>${esc(purposeOf(r))}</td><td style="font-size:.8rem">${esc(short(r.cname))}</td></tr>`).join('')}</tbody></table></div>`);
+    } else if(kind==='inn'){
+      body+=sec('من أين وإلى أين؟',`<div style="font-size:.8rem;color:var(--text3);margin-bottom:8px">الورشة تسجّل «استقبال دفعة من مستفيد»: المصدر صناديق المستفيدين، والجهة المستلمة هي الحملة.</div>`+flowSvg(byC.slice(0,10),tot));
+      body+=sec('متى وصلت؟',timeline(L,valf));
+      const mx=L.slice().sort((a,b)=>b.amt-a.amt)[0]; body+=sec('بالأرقام',`<div class="ldstats"><div><b class="num">${L.length}</b><span>دفعة</span></div><div><b class="num">${money(tot/(L.length||1))}</b><span>متوسط الدفعة</span></div><div><b class="num">${mx?money(mx.amt):'—'}</b><span>أكبر دفعة</span></div></div>`);
+    } else if(kind==='in'){
+      const byG=groupBy(L,r=>r.desc||'غير محدد',valf);
+      body+=sec('من أي طريقة وصل؟',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${donut(byG,tot)}<div style="flex:1;min-width:190px">${legend(byG,tot)}</div></div>`);
+      body+=sec('أي حملة استقبلت؟',hbars(byC.slice(0,12),tot,null,'cid'));
+      body+=sec('متى وصلت؟',timeline(L,valf));
+      const top=L.slice().sort((a,b)=>b.amt-a.amt).slice(0,8); body+=sec('أكبر التبرعات',top.map(r=>`<div class="ldi"><span>${esc(r.donor||'—')}</span><span class="ldc">${esc(short(r.cname))} · ${esc(String(r.date).slice(0,10))}</span><b class="num">${money(r.amt)}</b></div>`).join(''));
+    } else if(kind==='fee'){
+      const byG=groupBy(L,r=>r.desc||'غير محدد',valf); body+=sec('حسب بوابة الدفع',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${donut(byG,tot)}<div style="flex:1;min-width:190px">${legend(byG,tot)}</div></div>`); body+=sec('حسب الحملة',hbars(byC.slice(0,12),tot,null,'cid'));
+    } else { body+=sec('حسب الحملة',hbars(byC,tot,null,'cid')); body+=sec('متى؟',timeline(L,valf)); }
+    body+=`<div style="margin-top:14px"><button class="btn" type="button" id="ldCsv">${ic('file')} تنزيل هذه الحركات</button></div>`;
+    Platform.openDrawer('',IC,T,'حملات التعليم · '+esc(rangeLbl()),'',`<div class="ldwrap">${body}</div>`);
+    const root=$('#drawerContent'); if(!root) return;
+    root.querySelectorAll('[data-cid]').forEach(el=>el.onclick=()=>{ Platform.closeDrawer(); try{Platform.goPage('list');}catch(_){} showDetail(el.dataset.cid); });
+    const b=$('#ldCsv'); if(b) b.onclick=()=>Platform.downloadCSV([['ID','الحملة','النوع','المبلغ','الرسوم','الصافي','المتبرع','الوصف','التاريخ','ملاحظات'],...L.map(r=>[r.id,r.cname,r.type,r.amt,r.fee,r.net,r.donor,r.desc,r.date,r.notes])],'حركات_'+T+'_'+(fFrom||'')+'_'+(fTo||''));
+  }
+  const short=n=>String(n||'').replace(/^حملة\s+/,'');
 
   function listPage(){
     return `<section class="page" data-page="list">
