@@ -88,6 +88,7 @@ svg{display:block}
 
 /* ---- KPI ---- */
 .kpis{display:grid;gap:13px;grid-template-columns:repeat(auto-fill,minmax(186px,1fr))}
+.school-hero-body .meta#oOvMeta{display:none}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;cursor:default}
 .kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--brand);transform:scaleY(0);transform-origin:bottom;transition:transform .2s}
 .kpi:hover{transform:translateY(-3px);box-shadow:var(--shl)}
@@ -2104,7 +2105,7 @@ const OrphansSchoolProject = (function(){
         }else{
           body=`<div class="tw"><table class="t">${thead}<tbody>${preview.map(rowHtml).join('')}</tbody></table></div>`;
         }
-        periodBox.innerHTML=`<div class="slabel">تفصيل مالي${ovFrom||ovTo?' للفترة':''} ${mode==='historical'?'· كل تبرعات المدرسة · طلاب ضمن الفلتر: '+S.length:'· طلاب ضمن الفلتر: '+S.length} (نشط الآن: ${activeN})${mk.length>PREVIEW?` · يظهر أول ${PREVIEW}`:''}</div>
+        periodBox.style.display='none'; periodBox.innerHTML=`<div class="slabel">تفصيل مالي${ovFrom||ovTo?' للفترة':''} ${mode==='historical'?'· كل تبرعات المدرسة · طلاب ضمن الفلتر: '+S.length:'· طلاب ضمن الفلتر: '+S.length} (نشط الآن: ${activeN})${mk.length>PREVIEW?` · يظهر أول ${PREVIEW}`:''}</div>
           ${body}
           <p style="font-size:.8rem;color:var(--text3);margin:8px 2px 0">التفاصيل كاملة لكل دفعة وطالب في تبويب «المتابعة المالية» (ينعكس عليه نفس الفلتر).</p>`;
       }else periodBox.innerHTML='';
@@ -2967,7 +2968,8 @@ const EducationHub = (function(){
     if(id==='campaigns'){
       let C=d.campaigns||[]; if(window.__x965) C=C.filter(c=>String(c.id)!=='965'); let last=0; C.forEach(c=>{const t=tms(c.lastUpdate); if(t>last) last=t;});
       const A=C.filter(c=>c.status==='نشطة');
-      return {id,kind:'campaigns',liveAt:C.map(c=>String(c.liveAt||'')).sort().pop()||'',don:d.donations||[],list:C.map(c=>({id:String(c.id),name:c.name,status:c.status,paid:n0(c.paid),cnt:n0(c.donationsCount),live:!!c.liveAt,liveAt:c.liveAt||''})),total:C.length,active:A.length,required:A.reduce((a,c)=>a+n0(c.required),0),
+      const fr=d.fund||[], fc=new Set(fr.map(r=>String(r[1]))); const dn=fr.filter(r=>/^تبرع/.test(String(r[2]))&&(!window.__x965||String(r[1])!=='965')).map(r=>[String(r[9]||'').slice(0,10),String(r[1]),1,n0(r[3])]).concat((d.donations||[]).filter(r=>!fc.has(String(r[1]))));
+      return {id,kind:'campaigns',liveAt:C.map(c=>String(c.liveAt||'')).sort().pop()||'',don:dn,list:C.map(c=>({id:String(c.id),name:c.name,status:c.status,paid:n0(c.paid),cnt:n0(c.donationsCount),live:!!c.liveAt,liveAt:c.liveAt||''})),total:C.length,active:A.length,required:A.reduce((a,c)=>a+n0(c.required),0),
         income:A.reduce((a,c)=>a+n0(c.paid),0),negCount:A.filter(c=>n0(c.balance)<0).length,negAmt:A.filter(c=>n0(c.balance)<0).reduce((a,c)=>a-n0(c.balance),0),sync:last,readAt:tms(d.generated)};
     }
     const T=d.students||[],D=d.donations||[],O=d.outgoing||[]; let last=0; T.forEach(s=>{const t=tms(s.lastSync); if(t>last) last=t;});
@@ -3617,6 +3619,16 @@ const EducationHub = (function(){
     try{ toast(window.__x965?'حملة 965 غير محسوبة في كل أرقام الداشبورد':'حملة 965 محسوبة في كل أرقام الداشبورد'); }catch(_){} };
   const init=()=>{ const b=document.getElementById('x965Btn'); if(b){ b.onclick=window.toggle965; paintBtn(); } };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+/* توزيع بطاقات المؤشرات بشكل متوازن (بلا بطاقة يتيمة في صف) */
+(function(){
+  const bal=()=>{ const wide=window.innerWidth>1000; document.querySelectorAll('#projectHost .kpis').forEach(k=>{ const n=k.children.length; if(!n) return;
+      let c=4; if(n<=5) c=n; else if(n%4===0) c=4; else if(n%3===0) c=3; else if(n===7||n===11) c=4; else if(n%5===0) c=5;
+      const want=wide?'repeat('+c+',minmax(0,1fr))':''; if(k.style.gridTemplateColumns!==want) k.style.gridTemplateColumns=want; }); };
+  let tm=null; const go=()=>{ clearTimeout(tm); tm=setTimeout(bal,60); };
+  const start=()=>{ const h=document.getElementById('projectHost'); if(h) new MutationObserver(go).observe(h,{childList:true,subtree:true}); window.addEventListener('resize',go); go(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 
 const ReviewTour=(function(){
