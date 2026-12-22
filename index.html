@@ -2546,8 +2546,8 @@ const EduCampaigns = (function(){
     DB.fundBy={}; DB.fund.forEach(x=>{(DB.fundBy[x.cid]=DB.fundBy[x.cid]||[]).push(x); const m=x.date.slice(0,7); if(/^\d{4}-\d\d$/.test(m)&&m>='2023') ms.add(m);});
     DB.months=[...ms].filter(m=>m>='2023').sort().reverse();
   }
-  const kindOf=t=>/وارد/.test(t)?'in':/منقول/.test(t)?'trf':/صرف/.test(t)?'out':'oth';
-  const fundAgg=(cid,m)=>{ const a={n:0,g:0,fee:0,net:0,trf:0,out:0,nTrf:0,nOut:0}; (DB.fundBy[String(cid)]||[]).forEach(x=>{ if(m&&!inR(x.date)) return; const k=kindOf(x.type); if(k==='in'){a.n++;a.g+=x.amt;a.fee+=x.fee;a.net+=x.net;} else if(k==='trf'){a.trf+=x.amt;a.nTrf++;} else if(k==='out'){a.out+=x.amt;a.nOut++;} }); return a; };
+  const kindOf=t=>/^تبرع/.test(t)?'in':/منقولة \(واردة\)/.test(t)?'trfin':/منقولة/.test(t)?'trf':/صرف/.test(t)?'out':'oth';
+  const fundAgg=(cid,m)=>{ const a={n:0,g:0,fee:0,net:0,trf:0,trfIn:0,out:0,nTrf:0,nOut:0}; (DB.fundBy[String(cid)]||[]).forEach(x=>{ if(m&&!inR(x.date)) return; const k=kindOf(x.type); if(k==='in'){a.n++;a.g+=x.amt;a.fee+=x.fee;a.net+=x.net;} else if(k==='trf'){a.trf+=x.amt;a.nTrf++;} else if(k==='trfin'){a.trfIn+=x.amt;} else if(k==='out'){a.out+=x.amt;a.nOut++;} }); return a; };
 
   function agg(){return {};}
   const school=n=>{ if(!/مدرسة|روضة|مدارس|اوتاد|أوتاد/.test(n)) return ''; if(/غزة/.test(n)) return 'غزة'; if(/عرسال/.test(n)) return 'عرسال'; if(/فهد/.test(n)) return 'فهد الراعي'; if(/ادلب|إدلب|إعزاز|اعزاز/.test(n)) return 'ملهم / إدلب'; return ''; };
@@ -2603,8 +2603,8 @@ const EduCampaigns = (function(){
   }
   function filtered(){
     let L=DB.campaigns.filter(c=>(fStatus==='all'||c.status===fStatus)&&(!fQ||(c.name+' '+c.id).toLowerCase().includes(fQ)));
-    if(fMonth){ L=L.map(c=>{ if(DB.fundBy[String(c.id)]){ const a=fundAgg(c.id,fMonth); return {...c,hasF:true,mA:a.g,mN:a.n,mFee:a.fee,mNet:a.net,mTrf:a.trf,mOut:a.out}; } const e=(DB.daily[String(c.id)]||[]).reduce((q,r)=>inR(r[0])?{n:q.n+r[1],a:q.a+r[2]}:q,{n:0,a:0}); return {...c,hasF:false,mA:Math.round(e.a*100)/100,mN:e.n,mFee:null,mNet:null,mTrf:null,mOut:null}; }).filter(c=>c.mN>0||n0(c.mTrf)>0||n0(c.mOut)>0); }
-    const k={mA:c=>c.mA,mN:c=>c.mN,mFee:c=>n0(c.mFee),mNet:c=>n0(c.mNet),mTrf:c=>n0(c.mTrf),mOut:c=>n0(c.mOut),id:c=>n0(c.id),name:c=>c.name,status:c=>c.status,required:c=>c.required,paid:c=>c.paid,pct:c=>c.pct,spent:c=>c.spent,balance:c=>c.balance,donationsCount:c=>c.donationsCount}[sCol]||(c=>n0(c.id));
+    if(fMonth){ L=L.map(c=>{ if(DB.fundBy[String(c.id)]){ const a=fundAgg(c.id,fMonth); return {...c,hasF:true,mA:a.g,mN:a.n,mFee:a.fee,mNet:a.net,mTrf:a.trf,mTrfIn:a.trfIn,mOut:a.out}; } const e=(DB.daily[String(c.id)]||[]).reduce((q,r)=>inR(r[0])?{n:q.n+r[1],a:q.a+r[2]}:q,{n:0,a:0}); return {...c,hasF:false,mA:Math.round(e.a*100)/100,mN:e.n,mFee:null,mNet:null,mTrf:null,mTrfIn:null,mOut:null}; }).filter(c=>c.mN>0||n0(c.mTrf)>0||n0(c.mOut)>0); }
+    const k={mA:c=>c.mA,mN:c=>c.mN,mFee:c=>n0(c.mFee),mNet:c=>n0(c.mNet),mTrf:c=>n0(c.mTrf),mTrfIn:c=>n0(c.mTrfIn),mOut:c=>n0(c.mOut),id:c=>n0(c.id),name:c=>c.name,status:c=>c.status,required:c=>c.required,paid:c=>c.paid,pct:c=>c.pct,spent:c=>c.spent,balance:c=>c.balance,donationsCount:c=>c.donationsCount}[sCol]||(c=>n0(c.id));
     return L.sort((a,b)=>{const x=k(a),y=k(b); return (x>y?1:x<y?-1:0)*sDir;});
   }
   function showDetail(cid){
@@ -2612,9 +2612,9 @@ const EduCampaigns = (function(){
     const F=(DB.fundBy[String(cid)]||[]).filter(x=>!fMonth||inR(x.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
     if(!DB.fundBy[String(cid)]){ host.innerHTML=`<div class="panel"><h3>${esc(c.name)} <span style="color:var(--text3)">#${esc(cid)}</span></h3><div style="color:var(--text3)">لم تُسحب حركات هذه الحملة من الورشة بعد.</div></div>`; host.scrollIntoView({behavior:'smooth'}); return; }
     const a=fundAgg(cid,fMonth); const CAP=400;
-    const kind={in:'ok',trf:'warn',out:'bad',oth:'mute'};
+    const kind={in:'ok',trfin:'brand',trf:'warn',out:'bad',oth:'mute'};
     host.innerHTML=`<div class="panel" style="margin-top:14px"><h3>${esc(c.name)} <span style="color:var(--text3)">#${esc(cid)}</span> — ${fMonth?rangeLbl():'كل الأوقات'} <button class="btn" type="button" id="ecDetCsv" style="margin-inline-start:10px">${ic('file')} تنزيل الحركات</button> <button class="btn" type="button" id="ecDetX">إغلاق</button></h3>
-      <div class="kpis">${kpi('ok','wallet',Math.round(a.g),'تبرع وارد — المبلغ ($)',a.n+' تبرعًا')}${kpi('brand','calc',Math.round(a.net),'الصافي ($)','رسوم '+Math.round(a.fee))}${kpi('warn','calc',Math.round(a.trf),'منقولة (صادرة) ($)',a.nTrf+' حركة')}${kpi('bad','wallet',Math.round(a.out),'صرف تبرع ($)',a.nOut+' حركة')}</div>
+      <div class="kpis">${kpi('ok','wallet',Math.round(a.g),'تبرع وارد — المبلغ ($)',a.n+' تبرعًا')}${kpi('brand','calc',Math.round(a.net),'الصافي ($)','رسوم '+Math.round(a.fee))}${kpi('brand','calc',Math.round(a.trfIn),'منقولة (واردة) ($)')}${kpi('warn','calc',Math.round(a.trf),'منقولة (صادرة) ($)',a.nTrf+' حركة')}${kpi('bad','wallet',Math.round(a.out),'صرف تبرع ($)',a.nOut+' حركة')}</div>
       <div class="tw"><table class="t"><thead><tr><th>ID</th><th>النوع</th><th>المبلغ</th><th>الرسوم</th><th>الصافي</th><th>المتبرع</th><th>الوصف</th><th>التاريخ</th><th>ملاحظات</th><th>شهر المصروف</th></tr></thead><tbody>${F.slice(0,CAP).map(x=>`<tr><td class="num">${esc(x.id)}</td><td><span class="chip ${kind[kindOf(x.type)]}">${esc(x.type)}</span></td><td class="num">${money(x.amt)}</td><td class="num">${money(x.fee)}</td><td class="num">${money(x.net)}</td><td>${esc(x.donor||'—')}</td><td>${esc(x.desc||'')}</td><td class="num" style="white-space:nowrap">${esc(x.date)}</td><td style="min-width:200px">${esc(x.notes&&x.notes!=='—'?x.notes:'')}</td><td class="num">${esc(x.exp&&x.exp!=='—'?x.exp:'')}</td></tr>`).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--text3)">لا حركات</td></tr>'}</tbody></table></div>
       ${F.length>CAP?`<div style="color:var(--text3);font-size:.85rem;padding:6px">يعرض أحدث ${CAP} حركة من ${F.length}؛ التنزيل يحوي الكل.</div>`:''}</div>`;
     $('#ecDetX').onclick=()=>{host.innerHTML='';};
@@ -2623,17 +2623,17 @@ const EduCampaigns = (function(){
     host.scrollIntoView({behavior:'smooth'});
   }
   function drawList(){
-    const L=filtered(); const cols=[['id','#'],['name','الحملة'],['status','الحالة'],...(fMonth?[['mA','تبرع وارد — المبلغ ($)'],['mN','عدد التبرعات'],['mFee','الرسوم'],['mNet','الصافي'],['mTrf','منقولة (صادرة)'],['mOut','صرف تبرع']]:[]),['required','الهدف'],['paid','المحصّل'],['pct','التقدّم'],['spent','المصروف'],['balance','الرصيد'],['donationsCount','التبرعات']];
+    const L=filtered(); const cols=[['id','#'],['name','الحملة'],['status','الحالة'],...(fMonth?[['mA','تبرع وارد — المبلغ ($)'],['mN','عدد التبرعات'],['mFee','الرسوم'],['mNet','الصافي'],['mTrfIn','منقولة (واردة)'],['mTrf','منقولة (صادرة)'],['mOut','صرف تبرع']]:[]),['required','الهدف'],['paid','المحصّل'],['pct','التقدّم'],['spent','المصروف'],['balance','الرصيد'],['donationsCount','التبرعات']];
     $('#ecHead').innerHTML='<tr>'+cols.map(([c,t])=>`<th style="cursor:pointer;white-space:nowrap" data-c="${c}">${t}${sCol===c?(sDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
     $('#ecHead').querySelectorAll('th').forEach(th=>th.onclick=()=>{const c=th.dataset.c; if(sCol===c) sDir=-sDir; else {sCol=c; sDir=(c==='name'||c==='status')?1:-1;} drawList();});
-    $('#ecBody').innerHTML=L.map(c=>{const t=c.balance<0?'bad':pctTone(c.pct); return `<tr data-cid="${esc(c.id)}" style="cursor:pointer" title="اضغط لعرض حركات الحملة"><td class="num">${esc(c.id)}</td><td>${esc(c.name)}</td><td>${c.status==='نشطة'?'<span class="chip ok">نشطة</span>':'<span class="chip mute">مكتملة</span>'}</td>${fMonth?`<td class="num"><b>${money(c.mA)}</b></td><td class="num">${c.mN}</td>${['mFee','mNet','mTrf','mOut'].map(f=>`<td class="num">${c[f]==null?'—':money(c[f])}</td>`).join('')}`:''}<td class="num">${money(c.required)}</td><td class="num">${money(c.paid)}</td>
+    $('#ecBody').innerHTML=L.map(c=>{const t=c.balance<0?'bad':pctTone(c.pct); return `<tr data-cid="${esc(c.id)}" style="cursor:pointer" title="اضغط لعرض حركات الحملة"><td class="num">${esc(c.id)}</td><td>${esc(c.name)}</td><td>${c.status==='نشطة'?'<span class="chip ok">نشطة</span>':'<span class="chip mute">مكتملة</span>'}</td>${fMonth?`<td class="num"><b>${money(c.mA)}</b></td><td class="num">${c.mN}</td>${['mFee','mNet','mTrfIn','mTrf','mOut'].map(f=>`<td class="num">${c[f]==null?'—':money(c[f])}</td>`).join('')}`:''}<td class="num">${money(c.required)}</td><td class="num">${money(c.paid)}</td>
       <td style="min-width:120px"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1">${bar(c.pct,t)}</div><b class="num" style="font-size:.8rem">${c.pct}%</b></div></td>
       <td class="num">${c.spent==null?'—':money(c.spent)}</td><td class="num" style="color:${c.balance<0?'var(--bad)':'inherit'};font-weight:${c.balance<0?800:400}">${c.balance==null?'—':money(c.balance)}</td><td class="num">${c.donationsCount}</td></tr>`;}).join('')||'<tr><td colspan="15" style="text-align:center;color:var(--text3)">لا نتائج</td></tr>';
     $('#ecBody').querySelectorAll('tr[data-cid]').forEach(tr=>tr.onclick=()=>showDetail(tr.dataset.cid));
     $('#ecCount').textContent=L.length+' حملة';
     const box=$('#ecMonthBox');
-    if(box){ if(fMonth){ const S=f=>L.reduce((a,c)=>a+n0(c[f]),0); const tA=S('mA'), tN=S('mN'), tFee=S('mFee'), tNet=S('mNet'), tTrf=S('mTrf'), tOut=S('mOut'); const nF=L.filter(c=>c.hasF).length;
-      box.innerHTML=`<div class="kpis">${kpi('ok','wallet',Math.round(tA),'تبرع وارد — المبلغ ($)','عن '+rangeLbl())}${kpi('gold','calc',tN,'عدد التبرعات')}${kpi('brand','wallet',Math.round(tNet),'الصافي ($)')}${kpi('warn','calc',Math.round(tTrf),'منقولة (صادرة) ($)','مثل: نقل دفعة إلى نسبة إدارية')}${kpi('bad','wallet',Math.round(tOut),'صرف تبرع ($)')}</div>
+    if(box){ if(fMonth){ const S=f=>L.reduce((a,c)=>a+n0(c[f]),0); const tA=S('mA'), tN=S('mN'), tFee=S('mFee'), tNet=S('mNet'), tTrf=S('mTrf'), tOut=S('mOut'), tTrfIn=S('mTrfIn'); const nF=L.filter(c=>c.hasF).length;
+      box.innerHTML=`<div class="kpis">${kpi('ok','wallet',Math.round(tA),'تبرع وارد — المبلغ ($)','عن '+rangeLbl())}${kpi('gold','calc',tN,'عدد التبرعات')}${kpi('brand','wallet',Math.round(tNet),'الصافي ($)')}${kpi('brand','calc',Math.round(tTrfIn),'منقولة (واردة) ($)')}${kpi('warn','calc',Math.round(tTrf),'منقولة (صادرة) ($)','مثل: نقل دفعة إلى نسبة إدارية')}${kpi('bad','wallet',Math.round(tOut),'صرف تبرع ($)')}</div>
       <div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx"><p>أرقام صندوق الحملات من الورشة متوفرة لـ <b>${nF}</b> من ${L.length} حملة معروضة${nF<L.length?'؛ البقية (—) من تبرعات صفحة الحملة العامة فقط ولا تشمل المنقول والمصروف':''}. اضغط أي حملة لرؤية حركاتها كما تظهر في الورشة.</p></div></div>`; countUp(box); } else box.innerHTML=''; }
   }
 
@@ -2662,7 +2662,7 @@ const EduCampaigns = (function(){
       $('#ecStatus').onchange=e=>{fStatus=e.target.value; drawList();};
       const upd=()=>{fFrom=$('#ecFrom').value; fTo=$('#ecTo').value; if(fFrom&&fTo&&fFrom>fTo){const t=fFrom;fFrom=fTo;fTo=t;$('#ecFrom').value=fFrom;$('#ecTo').value=fTo;} const was=fMonth; fMonth=(fFrom||fTo)?'r':''; if(fMonth&&!was){sCol='mA';sDir=-1;} else if(!fMonth){sCol='id';sDir=-1;} drawList();};
       $('#ecFrom').onchange=upd; $('#ecTo').onchange=upd; $('#ecClr').onclick=()=>{$('#ecFrom').value='';$('#ecTo').value='';upd();};
-      $('#ecCsv').onclick=()=>Platform.downloadCSV([['رقم','الحملة','الحالة',...(fMonth?['تبرع وارد — المبلغ','عدد التبرعات','الرسوم','الصافي','منقولة (صادرة)','صرف تبرع']:[]),'الهدف','المحصّل','نسبة التحقيق %','المصروف','الرصيد','التبرعات'],...filtered().map(c=>[c.id,c.name,c.status,...(fMonth?[c.mA,c.mN,c.mFee,c.mNet,c.mTrf,c.mOut]:[]),c.required,c.paid,c.pct,c.spent,c.balance,c.donationsCount])],'حملات_التعليم'+(fMonth?'_'+(fFrom||'')+'_'+(fTo||''):''));
+      $('#ecCsv').onclick=()=>Platform.downloadCSV([['رقم','الحملة','الحالة',...(fMonth?['تبرع وارد — المبلغ','عدد التبرعات','الرسوم','الصافي','منقولة (واردة)','منقولة (صادرة)','صرف تبرع']:[]),'الهدف','المحصّل','نسبة التحقيق %','المصروف','الرصيد','التبرعات'],...filtered().map(c=>[c.id,c.name,c.status,...(fMonth?[c.mA,c.mN,c.mFee,c.mNet,c.mTrfIn,c.mTrf,c.mOut]:[]),c.required,c.paid,c.pct,c.spent,c.balance,c.donationsCount])],'حملات_التعليم'+(fMonth?'_'+(fFrom||'')+'_'+(fTo||''):''));
     }
     try{ countUp(host); }catch(_){}
     setTimeout(()=>{ host.querySelectorAll('.v.num[data-c]').forEach(e=>{ if(n0(e.textContent.replace(/[^\d.-]/g,''))===0&&n0(e.dataset.c)!==0) e.textContent=fmt(n0(e.dataset.c)); }); },1800);
