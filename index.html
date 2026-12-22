@@ -134,6 +134,8 @@ svg{display:block}
 /* ---- alert banner / list ---- */
 .alertbar{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--r);background:linear-gradient(100deg,var(--badsoft),color-mix(in srgb,var(--badsoft) 45%,var(--surface)));border:1px solid color-mix(in srgb,var(--bad) 28%,var(--line));margin-bottom:18px}
 .alertbar .big{font-size:2rem;font-weight:800;color:var(--bad);line-height:1}
+/* مستطيلات الشرح والملاحظات مخفية — تبقى فقط التنبيهات الحمراء */
+.alertbar[style*="--brandsoft"],.alertbar[style*="--oksoft"]{display:none!important}
 .alertbar .tx{flex:1}.alertbar .tx b{font-size:1.02rem}.alertbar .tx p{margin:3px 0 0;color:var(--text2);font-size:.85rem}
 .alist{display:flex;flex-direction:column;gap:1px;background:var(--line2);border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
 .arow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;background:var(--surface);padding:12px 15px;transition:.12s}
