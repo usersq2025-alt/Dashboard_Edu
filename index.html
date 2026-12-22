@@ -214,6 +214,7 @@ table.t tfoot td{padding:12px 14px;font-weight:800;background:var(--surface2);bo
 /* ---- drawer ---- */
 .dbg{position:fixed;inset:0;background:rgba(10,16,14,.5);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;z-index:1400}
 .dbg.open{opacity:1;visibility:visible}
+.hubk{transition:transform .15s,box-shadow .15s}.hubk:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .ldwrap{padding:4px 2px}.lds{text-align:center;padding:6px 0 10px}.ldbig{font-size:2.1rem;font-weight:800;color:var(--brand)}.ldsub{color:var(--text3);font-size:.86rem}
 .ldsec{margin-top:16px}.ldsec h4{margin:0 0 8px;font-size:.98rem}
 .ldrow{display:grid;grid-template-columns:1fr 90px;grid-template-areas:'l v' 'b b';gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--line)}
@@ -2919,7 +2920,6 @@ const EducationHub = (function(){
   const PAGES=[
     {id:'overview',label:'ملخص القسم',icon:'gauge'},
     {id:'report',label:'التقرير المالي',icon:'wallet'},
-    {id:'guide',label:'دليل القراءة',icon:'file'},
   ];
   const ELEMENTS={kpis:[],charts:[]};
   const LIST=[
@@ -3107,11 +3107,11 @@ const EducationHub = (function(){
       else if(s.kind==='school'){ l1=s.lowActive?'حالة الطلاب غير محدَّثة على المنصة':`${s.active} نشط · ${s.sponsored} مكفول`; l2=`وصل ${money(s.income)}`; }
       else if(s.kind==='university'){ l1=`${s.active} نشط · ${s.sponsored} مكفول`; l2=`وصل ${money(s.income)} <small>كل الفترات · ${fmt(s.payments)} تبرع</small>`; }
       else { l1=`${s.active} نشطة من ${s.total} حملة`; l2=`محصّل ${money(s.income)} من ${money(s.required)}`+(s.negCount?` · <b style="color:var(--bad)">${s.negCount} بعجز</b>`:''); }
-      return `<div style="border:0.5px solid var(--line);border-top:3px solid ${TONE[t]};border-radius:0 0 12px 12px;background:var(--surface-2);padding:14px;display:flex;flex-direction:column;gap:2px">
+      return `<div class="hubk" onclick="EducationHub.open('project','${p.id}')" style="cursor:pointer;border:0.5px solid var(--line);border-top:3px solid ${TONE[t]};border-radius:0 0 12px 12px;background:var(--surface-2);padding:14px;display:flex;flex-direction:column;gap:2px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>${esc(p.name)}</b>${chip(t)}</div>
         <div class="num" style="font-size:1.7rem;font-weight:800;margin-top:6px">${fmt(s.total)} <small style="font-size:.8rem;font-weight:600;color:var(--text3)">${unit}</small></div>
         <div style="font-size:.84rem;color:var(--text2);line-height:1.6">${l1}<br>${l2}</div>
-        <button class="btn" type="button" style="margin-top:8px;align-self:flex-start" onclick="${open}">عرض التفاصيل</button></div>`;
+        <div style="margin-top:8px;font-size:.8rem;color:var(--brand);font-weight:700">اضغط لعرض التفاصيل ←</div></div>`;
     }).join('');
     return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${cards}</div>`;
   }
@@ -3359,7 +3359,7 @@ const EducationHub = (function(){
     const p=Math.round((cur-prev)/prev*100); if(!isFinite(p)) return '';
     const up=p>=0, good=goodUp===null?null:(up===goodUp);
     const col=good===null?'var(--text3)':good?'var(--ok)':'var(--bad)';
-    return `<span title="مقارنة بالفترة السابقة المماثلة" style="font-size:.74rem;font-weight:700;color:${col};background:var(--bg2);border-radius:20px;padding:1px 8px;white-space:nowrap">${up?'▲':'▼'} ${Math.abs(p)}%</span>`;
+    return `<span title="مقارنة بالفترة السابقة المماثلة" style="font-size:.74rem;font-weight:700;color:${col};background:var(--bg2);border-radius:20px;padding:1px 8px;white-space:nowrap"><bdi dir="ltr">${p===0?'= 0%':(up?'▲ ':'▼ ')+Math.abs(p)+'%'}</bdi></span>`;
   }
   function statusBanner(){
     const f=freshness(); const L=CORE.map(id=>S[id]).filter(s=>s&&!s.failed);
@@ -3397,6 +3397,96 @@ const EducationHub = (function(){
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;direction:ltr" role="img" aria-label="الوارد الشهري">${bars}</svg>
       <div style="display:flex;gap:14px;font-size:.78rem;color:var(--text3);margin-top:2px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${HUBCOL[0]}"></i> صناديق الطلاب</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${HUBCOL[1]}"></i> حملات التعليم</span></div>`;
   }
+  /* ================= بطاقات جانبية للتفاصيل (نفس أسلوب حملات التعليم) ================= */
+  const inRg=(d,R)=>!!d&&(!R.from||d>=R.from)&&(!R.to||d<=R.to);
+  function hbRows(items,tot,attr){
+    const mx=Math.max(1,...items.map(o=>o.v));
+    return items.map((o,i)=>`<div class="ldrow" ${o.go?`onclick="${o.go}" style="cursor:pointer"`:''}><div class="ldl"><b>${esc(o.label)}</b><span>${o.sub||''}${o.sub?' · ':''}${Math.round(o.v/(tot||1)*100)}%</span></div><div class="ldb"><i style="width:${Math.max(2,o.v/mx*100)}%;background:${o.color||HUBCOL[i%HUBCOL.length]}"></i></div><div class="ldv num">${usd(o.v)}</div></div>`).join('')||'<div style="color:var(--text3);padding:8px 0">لا توجد حركات في هذه الفترة.</div>';
+  }
+  function hubDonut(items,tot){
+    let off=0; const R=44,C=2*Math.PI*R;
+    const segs=items.filter(o=>o.v>0).map((o,i)=>{ const len=o.v/(tot||1)*C; const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${o.color||HUBCOL[i%HUBCOL.length]}" stroke-width="20" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off+=len; return el; }).join('');
+    const lg=items.filter(o=>o.v>0).map((o,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.86rem"><i style="width:11px;height:11px;border-radius:3px;background:${o.color||HUBCOL[i%HUBCOL.length]};flex:none"></i><span style="flex:1">${esc(o.label)}</span><b class="num">${usd(o.v)}</b><span style="color:var(--text3);min-width:34px;text-align:end">${Math.round(o.v/(tot||1)*100)}%</span></div>`).join('');
+    return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" width="150" height="150" style="flex:none">${segs}<text x="60" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${usd(tot)}</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#888">دولار</text></svg><div style="flex:1;min-width:190px">${lg}</div></div>`;
+  }
+  function dayLine(map){
+    const ks=Object.keys(map).sort(); if(!ks.length) return '<div style="color:var(--text3)">—</div>';
+    const a=new Date(ks[0]+'T12:00:00'), z=new Date(ks[ks.length-1]+'T12:00:00'); const days=[];
+    for(let t=new Date(a);t<=z;t.setDate(t.getDate()+1)){ const k=t.toISOString().slice(0,10); days.push([k,map[k]||0]); }
+    const mx=Math.max(...days.map(x=>x[1]))||1, W=460, H=84, bw=Math.max(2,W/days.length-2);
+    return `<svg viewBox="0 0 ${W} ${H+16}" width="100%" style="display:block;direction:ltr">${days.map((x,i)=>{const h=x[1]/mx*H; return `<rect x="${i*(W/days.length)}" y="${H-h}" width="${bw}" height="${Math.max(h,x[1]?2:0)}" rx="2" fill="${HUBCOL[0]}" opacity=".85"><title>${x[0]}: ${usd(x[1])}</title></rect>`;}).join('')}<text x="0" y="${H+13}" font-size="9" fill="#888">${days[0][0]}</text><text x="${W}" y="${H+13}" font-size="9" fill="#888" text-anchor="end">${days[days.length-1][0]}</text></svg>`;
+  }
+  const hsec=(t,h)=>`<div class="ldsec"><h4>${t}</h4>${h}</div>`;
+  const hstats=a=>`<div class="ldstats">${a.map(x=>`<div><b class="num">${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+  function finMatch(s){ const p=LIST.find(x=>x.id===s.id); const k=p?p.short:''; return n=>String(n).includes(k)||(k==='ملهم'&&/ملهم/.test(n)); }
+  function openHub(kind,id){
+    const R=periodRange(), D=repCalc(R); const fin=(finRows()||[]).filter(x=>inRg(x[0],R));
+    const lbl=R.from||R.to?`${R.from||'البداية'} ← ${R.to||'اليوم'}`:'كل الفترات';
+    const dayMap=(rows,f)=>{const m={}; rows.forEach(x=>{m[x[0]]=(m[x[0]]||0)+f(x);}); return m;};
+    const campDon=(D.cs?D.cs.don:[]).filter(x=>inRg(x[0],R));
+    const big=(v,sub)=>`<div class="lds"><div class="ldbig num">${v}</div><div class="ldsub">${sub}</div></div>`;
+    const byProj=idx=>{const m={}; D.F.rows.forEach(r=>{m[r.name]=r;}); return D.F.rows.map(r=>({label:r.name,v:idx(r),n:r.cnt,sub:fmt(r.cnt)+' تبرع'})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);};
+    let T='',IC='',body='';
+    if(kind==='total'){
+      T='إجمالي ما وصل القسم';IC='Σ';
+      const items=byProj(r=>r.inc); if(D.cu>0) items.push({label:'حملات التعليم',v:D.cu,sub:fmt(D.cn)+' تبرع',color:HUBCOL[1]}); items.sort((a,b)=>b.v-a.v);
+      body=big(usd(D.total),`${fmt(D.totalN)} تبرعًا · ${esc(lbl)}`)
+        +hsec('من أين وصل؟',hbRows(items,D.total))
+        +hsec('صناديق أم حملات؟',hubDonut([{label:'صناديق الطلاب',v:D.T.inc,color:HUBCOL[0]},{label:'حملات التعليم',v:D.cu,color:HUBCOL[1]}],D.total))
+        +hsec('متى وصل؟',dayLine((()=>{const m=dayMap(fin,x=>x[2]); campDon.forEach(x=>{m[x[0]]=(m[x[0]]||0)+x[3];}); return m;})()))
+        +hsec('بالأرقام',hstats([[fmt(D.totalN),'تبرع'],[usd(D.total/(D.totalN||1)),'متوسط التبرع'],[usd(D.T.fee),'رسوم الدفع']]));
+    } else if(kind==='funds'){
+      T='وصل لصناديق الطلاب';IC='↓';
+      const items=byProj(r=>r.inc);
+      body=big(usd(D.T.inc),`${fmt(D.T.cnt)} تبرعًا · ${esc(lbl)}`)
+        +hsec('حسب المشروع',hbRows(items,D.T.inc))
+        +hsec('متى وصل؟',dayLine(dayMap(fin,x=>x[2])))
+        +hsec('الرسوم والحسومات',hstats([[usd(D.T.fee),'رسوم بوابات الدفع'],[usd(D.T.adm),'حسم إداري'],[usd(D.T.ops),'حسم تشغيلي']]))
+        +hsec('جدول المشاريع',detailTable(D.F));
+    } else if(kind==='camps'){
+      T='وصل لحملات التعليم';IC='◎';
+      const items=D.rows.map(r=>({label:(D.info[r.id]||{}).name||('حملة #'+r.id),v:r.u,n:r.n,sub:fmt(r.n)+' تبرع',go:"Platform.openProject('campaigns')"})).sort((a,b)=>b.v-a.v);
+      body=big(usd(D.cu),`${fmt(D.cn)} تبرعًا في ${D.rows.length} حملة · ${esc(lbl)}`)
+        +hsec('أي حملة استقبلت؟',hbRows(items.slice(0,15),D.cu))
+        +hsec('متى وصل؟',dayLine(dayMap(campDon,x=>x[3])))
+        +hsec('بالأرقام',hstats([[fmt(D.cn),'تبرع'],[usd(D.cu/(D.cn||1)),'متوسط التبرع'],[fmt(D.rows.length),'حملة']]))
+        +`<p style="color:var(--text3);font-size:.8rem">التفاصيل الكاملة لكل حملة في مشروع «حملات التعليم».</p>`;
+    } else if(kind==='spend'){
+      T='صرف تبرع';IC='↑';
+      body=big(usd(D.T.spend),`كفالة / مساعدة نقدية دورية · ${esc(lbl)}`)
+        +hsec('أين صُرف؟ (حسب المشروع)',hbRows(byProj(r=>r.spend),D.T.spend))
+        +hsec('متى؟',dayLine(dayMap(fin,x=>x[8])))
+        +`<p style="color:var(--text3);font-size:.8rem">تفاصيل الصرف حسب الغرض لكل حملة في مشروع «حملات التعليم».</p>`;
+    } else if(kind==='kafala'){
+      T='الكفالات';IC='♥';
+      const rows=LIST.map(p=>S[p.id]).filter(s=>s&&!s.failed&&s.kind==='school').map(s=>({s,r:periodStats(s,R)}));
+      const a=rows.reduce((t,x)=>t+x.r.starts,0), b=rows.reduce((t,x)=>t+x.r.stops,0);
+      body=big(`+${fmt(a)} / −${fmt(b)}`,`بدأت / توقفت · المدارس · ${esc(lbl)}`)
+        +hsec('حسب المدرسة',`<div class="tw"><table class="t"><thead><tr><th>المدرسة</th><th>بدأت</th><th>توقفت</th><th>الصافي</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(shortOf(x.s.id))}</b></td><td class="num">${fmt(x.r.starts)}</td><td class="num">${fmt(x.r.stops)}</td><td class="num"><b>${x.r.starts-x.r.stops>=0?'+':'−'}${fmt(Math.abs(x.r.starts-x.r.stops))}</b></td></tr>`).join('')}</tbody></table></div>`)
+        +`<p style="color:var(--text3);font-size:.8rem">الأرقام حدّ أدنى؛ تتبّع تغيّر الحالة بدأ 22‑12‑2026 فقط. الطفولة والجامعيون بلا تواريخ كفالة.</p>`;
+    } else if(kind==='project'){
+      const s=S[id], p=LIST.find(x=>x.id===id); if(!s||!p) return;
+      T=p.name;IC=(p.short||'؟').charAt(0);
+      if(s.kind==='campaigns'){
+        body=big(usd(D.cu),`وصل في الفترة · ${esc(lbl)}`)+hstats([[fmt(s.active),'حملة نشطة'],[fmt(s.total),'إجمالي الحملات'],[fmt(s.negCount||0),'بعجز']])
+          +hsec('أكبر الحملات استقبالًا',hbRows(D.rows.slice(0,10).map(r=>({label:(D.info[r.id]||{}).name||('#'+r.id),v:r.u,sub:fmt(r.n)+' تبرع'})),D.cu));
+      } else {
+        const m=finMatch(s), rows=D.F.rows.filter(r=>m(r.name)), a=rows.reduce((t,r)=>{['inc','cnt','fee','adm','ops','oth','spend'].forEach(k=>t[k]=(t[k]||0)+r[k]);return t;},{});
+        const mine=fin.filter(x=>m(FINSHORT(x[1])));
+        const mx=Math.max(1,a.inc||0,a.fee||0,(a.adm||0)+(a.ops||0),a.oth||0,a.spend||0);
+        const bar=(l,v,c)=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>${l}</span><b class="num">${usd(v||0)}</b></div><div style="height:9px;background:var(--bg2);border-radius:6px;overflow:hidden;margin-top:4px"><div style="width:${(v||0)/mx*100}%;height:100%;background:${c}"></div></div></div>`;
+        const cov=coverage(s);
+        body=big(usd(a.inc||0),`${fmt(a.cnt||0)} تبرعًا · ${esc(lbl)}`)
+          +hsec('الطلاب',hstats([[fmt(s.total),s.kind==='children'?'طفل':'طالب'],[fmt(s.active),'نشط'],[fmt(s.sponsored),'مكفول'],[cov==null?'—':cov+'%','التغطية']]))
+          +hsec('حركة الفترة',bar('وارد',a.inc,HUBCOL[0])+bar('رسوم بوابات الدفع',a.fee,'#B8863B')+bar('حسم إداري وتشغيلي',(a.adm||0)+(a.ops||0),'#8A4F9E')+bar('محوّل لجهات أخرى',a.oth,'#C0553B')+bar('صرف تبرع',a.spend,'#5B8C3A'))
+          +hsec('متى وصل؟',dayLine(dayMap(mine,x=>x[2])));
+        const is=issuesFor(s); if(is.length) body+=hsec('ملاحظات',is.map(i=>`<div class="ldi" style="display:block;line-height:1.7;font-size:.88rem">${chip(i.lvl==='bad'?'bad':'warn',i.lvl==='bad'?'عاجل':'للمتابعة')} ${esc(i.txt)}</div>`).join(''));
+      }
+      body+=`<div style="margin-top:14px"><button class="btn" type="button" onclick="Platform.openProject('${id}')">فتح المشروع كاملًا</button></div>`;
+    } else return;
+    Platform.openDrawer('',IC,T,'لوحة قسم التعليم · '+esc(lbl),'',`<div class="ldwrap">${body}</div>`);
+  }
+
   function dashBlock(){
     const FIN=finRows(); if(!FIN) return periodBlock();
     const R=periodRange(); const D=repCalc(R), T=D.T; const P=prevRange(R); const DP=P?repCalc(P):null;
@@ -3405,22 +3495,22 @@ const EducationHub = (function(){
     const sch=LIST.map(p=>S[p.id]).filter(s=>s&&!s.failed&&s.kind==='school').map(s=>periodStats(s,R));
     const starts=sch.reduce((a,r)=>a+r.starts,0), stops=sch.reduce((a,r)=>a+r.stops,0);
     const split=total>0?`<div style="display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:10px;background:rgba(255,255,255,.2)"><div style="width:${fundsInc/total*100}%;background:#7fe0bf"></div><div style="width:${campInc/total*100}%;background:#f0c866"></div></div>
-      <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-top:5px;opacity:.9"><span>صناديق ${Math.round(fundsInc/total*100)}%</span><span>حملات ${Math.round(campInc/total*100)}%</span></div>`:'';
-    const kc=(lbl,val,sub,dl)=>`<div style="background:var(--surface-2);border:0.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:3px"><div style="font-size:.8rem;color:var(--text3)">${lbl}</div><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><div class="num" style="font-size:1.7rem;font-weight:800">${val}</div>${dl||''}</div><div style="font-size:.78rem;color:var(--text3)">${sub||''}</div></div>`;
+      <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-top:5px;opacity:.9"><span>صناديق <bdi dir="ltr">${Math.round(fundsInc/total*100)}%</bdi></span><span>حملات <bdi dir="ltr">${Math.round(campInc/total*100)}%</bdi></span></div>`:'';
+    const kc=(lbl,val,sub,dl,go)=>`<div class="hubk" onclick="EducationHub.open('${go}')" style="cursor:pointer;background:var(--surface-2);border:0.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:3px"><div style="font-size:.8rem;color:var(--text3)">${lbl}</div><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><div class="num" style="font-size:1.7rem;font-weight:800">${val}</div>${dl||''}</div><div style="font-size:.78rem;color:var(--text3)">${sub||''}</div></div>`;
     const hero=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px">
-      <div style="background:#0b3d31;color:#fff;border-radius:14px;padding:16px 18px;grid-column:span 2;min-width:260px">
+      <div class="hubk" onclick="EducationHub.open('total')" style="cursor:pointer;background:#0b3d31;color:#fff;border-radius:14px;padding:16px 18px;grid-column:span 2;min-width:260px">
         <div style="font-size:.85rem;opacity:.85">إجمالي ما وصل القسم من الخارج</div>
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><div class="num" style="font-size:2.5rem;font-weight:800">${usd(total)}</div>${DP?deltaChip(total,DP.total,true):''}</div>
         <div style="font-size:.8rem;opacity:.85">${fmt(D.totalN)} تبرعًا · ${campWait?'الحملات جارٍ تحميلها…':'صناديق الطلاب + حملات التعليم'}</div>${split}</div>
-      ${kc('وصل لصناديق الطلاب',usd(fundsInc),fmt(T.cnt)+' تبرعًا · رسوم الدفع '+usd(T.fee),DP?deltaChip(fundsInc,DP.T.inc,true):'')}
-      ${kc('وصل لحملات التعليم',campWait?'…':usd(campInc),campWait?'':fmt(D.cn)+' تبرعًا · '+D.rows.length+' حملة',DP&&!campWait?deltaChip(campInc,DP.cu,true):'')}
-      ${kc('صرف تبرع',usd(T.spend),'كفالة / مساعدة نقدية دورية',DP?deltaChip(T.spend,DP.T.spend,null):'')}
-      ${kc('الكفالات',`<span style="color:var(--ok)">+${fmt(starts)}</span> <span style="color:var(--text3);font-size:1.1rem">/</span> <span style="color:var(--bad)">−${fmt(stops)}</span>`,'بدأت / توقفت · المدارس فقط')}</div>`;
+      ${kc('وصل لصناديق الطلاب',usd(fundsInc),fmt(T.cnt)+' تبرعًا · رسوم الدفع '+usd(T.fee),DP?deltaChip(fundsInc,DP.T.inc,true):'','funds')}
+      ${kc('وصل لحملات التعليم',campWait?'…':usd(campInc),campWait?'':fmt(D.cn)+' تبرعًا · '+D.rows.length+' حملة',DP&&!campWait?deltaChip(campInc,DP.cu,true):'','camps')}
+      ${kc('صرف تبرع',usd(T.spend),'كفالة / مساعدة نقدية دورية',DP?deltaChip(T.spend,DP.T.spend,null):'','spend')}
+      ${kc('الكفالات',`<bdi dir="ltr"><span style="color:var(--ok)">+${fmt(starts)}</span> <span style="color:var(--text3);font-size:1.1rem">/</span> <span style="color:var(--bad)">−${fmt(stops)}</span></bdi>`,'بدأت / توقفت · المدارس فقط','','kafala')}</div>`;
     /* من أين وصل المال */
     const src=D.F.rows.length||D.rows.length?(F=>{
       const items=F.rows.map(r=>({n:r.name,v:r.inc,c:r.cnt})); if(!campWait&&campInc>0) items.push({n:'حملات التعليم',v:campInc,c:D.cn});
       items.sort((a,b)=>b.v-a.v); const mx=Math.max(1,...items.map(x=>x.v)), sum=items.reduce((a,x)=>a+x.v,0)||1;
-      return items.filter(x=>x.v>0).map((x,i)=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.88rem"><b>${esc(x.n)}</b><span><b class="num">${usd(x.v)}</b> <span style="color:var(--text3)">· ${Math.round(x.v/sum*100)}% · ${fmt(x.c)} تبرع</span></span></div>
+      return items.filter(x=>x.v>0).map((x,i)=>`<div class="hubk" onclick="EducationHub.open('${x.n==='حملات التعليم'?'camps':'funds'}')" style="margin:9px 0;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.88rem"><b>${esc(x.n)}</b><span><b class="num">${usd(x.v)}</b> <span style="color:var(--text3)">· ${Math.round(x.v/sum*100)}% · ${fmt(x.c)} تبرع</span></span></div>
         <div style="height:9px;background:var(--bg2);border-radius:6px;overflow:hidden;margin-top:4px"><div style="width:${x.v/mx*100}%;height:100%;background:${x.n==='حملات التعليم'?HUBCOL[1]:HUBCOL[0]};opacity:${x.n==='حملات التعليم'?1:Math.max(.45,1-i*.1)}"></div></div></div>`).join('')||'<div style="color:var(--text3)">لا تبرعات في هذه الفترة.</div>';
     })(D.F):'';
     /* ماذا جرى */
@@ -3431,9 +3521,9 @@ const EducationHub = (function(){
     /* قراءة سريعة */
     const ins=[];
     const items0=D.F.rows.map(r=>({n:r.name,v:r.inc})); if(!campWait) items0.push({n:'حملات التعليم',v:campInc}); items0.sort((a,b)=>b.v-a.v);
-    if(total>0&&items0[0]&&items0[0].v>0) ins.push(`أكبر مصدر وارد في الفترة: <b>${esc(items0[0].n)}</b> بنسبة <b>${Math.round(items0[0].v/total*100)}%</b> من الإجمالي.`);
-    if(DP&&DP.total>0){ const p=Math.round((total-DP.total)/DP.total*100); ins.push(`الوارد ${p>=0?'ارتفع':'انخفض'} <b>${Math.abs(p)}%</b> عن الفترة السابقة المماثلة (${usd(DP.total)} ← ${usd(total)}).`); }
-    if(T.inc>0) ins.push(`رسوم بوابات الدفع <b>${(T.fee/T.inc*100).toFixed(1)}%</b> من وارد الصناديق، والحسم الإداري والتشغيلي <b>${((T.adm+T.ops)/T.inc*100).toFixed(1)}%</b>.`);
+    if(total>0&&items0[0]&&items0[0].v>0) ins.push(`أكبر مصدر وارد في الفترة: <b>${esc(items0[0].n)}</b> بنسبة <b dir="ltr">${Math.round(items0[0].v/total*100)}%</b> من الإجمالي.`);
+    if(DP&&DP.total>0){ const p=Math.round((total-DP.total)/DP.total*100); ins.push(`الوارد ${p===0?'ثابت تقريبًا':(p>0?'ارتفع':'انخفض')+' <b dir="ltr">'+Math.abs(p)+'%</b>'} عن الفترة السابقة المماثلة (${usd(DP.total)} ← ${usd(total)}).`); }
+    if(T.inc>0) ins.push(`رسوم بوابات الدفع <b dir="ltr">${(T.fee/T.inc*100).toFixed(1)}%</b> من وارد الصناديق، والحسم الإداري والتشغيلي <b dir="ltr">${((T.adm+T.ops)/T.inc*100).toFixed(1)}%</b>.`);
     const camp=S.campaigns&&!S.campaigns.failed?S.campaigns:null;
     if(camp&&camp.negCount) ins.push(`<b>${camp.negCount}</b> حملات نشطة صُرف منها أكثر مما حُصّل (عجز ${money(camp.negAmt)}).`);
     const ch=S.children&&!S.children.failed?S.children:null;
@@ -3501,13 +3591,13 @@ const EducationHub = (function(){
         <div class="meta" id="hubMeta"></div>
         <button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div>
       <div id="hubBody"><div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع أرقام المشاريع…</b></div></div></section>
-      <section class="page" data-page="report"><div class="phead"><div><div class="eb">قسم التعليم · فريق ملهم</div><h1>التقرير المالي</h1></div><button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div><div id="hubReport"></div></section>${guidePage()}`;
+      <section class="page" data-page="report"><div class="phead"><div><div class="eb">قسم التعليم · فريق ملهم</div><h1>التقرير المالي</h1></div><button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div><div id="hubReport"></div></section>`;
     paint(); if(!loadedOnce||Object.keys(S).length<LIST.length){ loadedOnce=true; load(false); }
     /* مرة واحدة لكل جلسة: تحديث خلفي من المنصة حتى لا نعتمد على نسخة مخزّنة قديمة (تبقى الأرقام ظاهرة أثناء ذلك) */
     if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,refresh,sort,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({})};
+  return {setData,render,PAGES,ELEMENTS,refresh,sort,open:openHub,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({})};
 })();
 
 /* ============================================================
