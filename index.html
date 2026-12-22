@@ -1853,7 +1853,7 @@ const OrphansSchoolProject = (function(){
           ${rowsF.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
           <tr><td><b>المتبقي من الوارد</b></td><td class="num"><b>${usd(left)}</b></td><td class="num"><b>${pct(left)}</b></td></tr>
           </tbody></table></div>
-          ${spend?`<p style="color:var(--text2);font-size:.85rem;margin:10px 0 0">صُرف للمستفيدين خلال الفترة <b>${usd(spend)}</b> من أرصدة صناديقهم (قد يشمل تبرعات من أشهر سابقة) — لذلك لا يُقارن بوارد الفترة.</p>`:''}</div>`:''; }
+          ${spend?`<p style="color:var(--text2);font-size:.85rem;margin:10px 0 0"><b>صرف تبرع: ${usd(spend)}</b> — كما في الورشة (إخراج دفعة من صندوق سوريا): الكفالة / المساعدة النقدية الدورية الصادرة للمستفيدين من أرصدة صناديقهم. لا يُقارن بوارد الفترة لأنه يشمل رصيداً وصل في أشهر سابقة.</p>`:''}</div>`:''; }
       /* مقارنة الأشهر */
       const allList=DB.donations.filter(d=>{ if(city&&studentCity[String(d.box)]!==city)return false; if(q&&!`${d.name} ${d.box} ${d.donorName}`.toLowerCase().includes(q))return false; return true; });
       const byM={},cntM={}; allList.forEach(d=>{const m=String(d.date||'').slice(0,7); if(m.length===7){byM[m]=(byM[m]||0)+donationGross_(d); cntM[m]=(cntM[m]||0)+1;}});
@@ -3182,7 +3182,7 @@ const EducationHub = (function(){
           ${card('وارد من حملات/صناديق',money(T.inn),'تحويلات داخلية')}
           ${card('حسم إداري وتشغيلي',money(T.ops+T.adm),'')}
           ${card('محوّل للمدارس وجهات أخرى',money(T.oth),'')}
-          ${card('صرف خارجي',money(T.spend),'للمستفيدين')}
+          ${card('صرف تبرع',money(T.spend),'كفالة / مساعدة نقدية دورية')}
           ${card('طلاب بدأت كفالتهم',fmt(starts),'مدارس')}
           ${card('كفالات توقفت',fmt(stops),'مدارس')}
         </div>
