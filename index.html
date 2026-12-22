@@ -3347,6 +3347,7 @@ const EducationHub = (function(){
   }
 
   /* ================= لوحة القسم البصرية (الصفحة الرئيسية) ================= */
+  const PROJC=['#0F6E56','#3A6EA5','#8A4F9E','#C0553B','#5B8C3A','#7A7F87'];
   const HUBCOL=['#0F6E56','#B07D16','#3A6EA5','#8A4F9E','#C0553B','#5B8C3A','#7A7F87'];
   const sumArr=(a,f)=>a.reduce((t,x)=>t+f(x),0);
   function prevRange(R){
@@ -3401,12 +3402,12 @@ const EducationHub = (function(){
   const inRg=(d,R)=>!!d&&(!R.from||d>=R.from)&&(!R.to||d<=R.to);
   function hbRows(items,tot,attr){
     const mx=Math.max(1,...items.map(o=>o.v));
-    return items.map((o,i)=>`<div class="ldrow" ${o.go?`onclick="${o.go}" style="cursor:pointer"`:''}><div class="ldl"><b>${esc(o.label)}</b><span>${o.sub||''}${o.sub?' · ':''}${Math.round(o.v/(tot||1)*100)}%</span></div><div class="ldb"><i style="width:${Math.max(2,o.v/mx*100)}%;background:${o.color||HUBCOL[i%HUBCOL.length]}"></i></div><div class="ldv num">${usd(o.v)}</div></div>`).join('')||'<div style="color:var(--text3);padding:8px 0">لا توجد حركات في هذه الفترة.</div>';
+    return items.map((o,i)=>`<div class="ldrow" ${o.go?`onclick="${o.go}" style="cursor:pointer"`:''}><div class="ldl"><b>${esc(o.label)}</b><span>${o.sub||''}${o.sub?' · ':''}${Math.round(o.v/(tot||1)*100)}%</span></div><div class="ldb"><i style="width:${Math.max(2,o.v/mx*100)}%;background:${o.color||PROJC[i%PROJC.length]}"></i></div><div class="ldv num">${usd(o.v)}</div></div>`).join('')||'<div style="color:var(--text3);padding:8px 0">لا توجد حركات في هذه الفترة.</div>';
   }
   function hubDonut(items,tot){
     let off=0; const R=44,C=2*Math.PI*R;
-    const segs=items.filter(o=>o.v>0).map((o,i)=>{ const len=o.v/(tot||1)*C; const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${o.color||HUBCOL[i%HUBCOL.length]}" stroke-width="20" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off+=len; return el; }).join('');
-    const lg=items.filter(o=>o.v>0).map((o,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.86rem"><i style="width:11px;height:11px;border-radius:3px;background:${o.color||HUBCOL[i%HUBCOL.length]};flex:none"></i><span style="flex:1">${esc(o.label)}</span><b class="num">${usd(o.v)}</b><span style="color:var(--text3);min-width:34px;text-align:end">${Math.round(o.v/(tot||1)*100)}%</span></div>`).join('');
+    const segs=items.filter(o=>o.v>0).map((o,i)=>{ const len=o.v/(tot||1)*C; const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${o.color||PROJC[i%PROJC.length]}" stroke-width="20" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off+=len; return el; }).join('');
+    const lg=items.filter(o=>o.v>0).map((o,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.86rem"><i style="width:11px;height:11px;border-radius:3px;background:${o.color||PROJC[i%PROJC.length]};flex:none"></i><span style="flex:1">${esc(o.label)}</span><b class="num">${usd(o.v)}</b><span style="color:var(--text3);min-width:34px;text-align:end">${Math.round(o.v/(tot||1)*100)}%</span></div>`).join('');
     return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" width="150" height="150" style="flex:none">${segs}<text x="60" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${usd(tot)}</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#888">دولار</text></svg><div style="flex:1;min-width:190px">${lg}</div></div>`;
   }
   function dayLine(map){
