@@ -1914,7 +1914,7 @@ const OrphansSchoolProject = (function(){
       <select id="oStGrade"><option value="">كل الصفوف</option></select>
       <select id="oStSponsor"><option value="">كل الحالات</option><option value="yes">مكفول</option><option value="no">غير مكفول</option></select>
       <select id="oStActive"><option value="">كل النشاط</option><option value="yes">نشط</option><option value="no">غير نشط</option></select>
-      <select id="oStMonth" title="اختر شهرًا لعرض المستفيدين فيه"><option value="">كل الأشهر</option></select>
+      <label>من <input type="date" id="oStFrom"></label><label>إلى <input type="date" id="oStTo"></label>${periodChips('oStFrom','oStTo')}
       <select id="oStMissing"><option value="">اكتمال البيانات (الكل)</option><option value="yes">نشطون ببيانات ناقصة</option></select>
       <select id="oStOrphan"><option value="">يتيم وغير يتيم</option><option value="yes">أيتام</option><option value="no">غير أيتام</option></select>
       <select id="oStPay"><option value="">كل التبرعات</option><option value="yes">لديه تبرعات</option><option value="no">بدون تبرعات</option></select>
@@ -2186,7 +2186,8 @@ const OrphansSchoolProject = (function(){
   }
   function initFilters(){
     refillStudentFilterOptions_();
-    const mo_=$('#oStMonth'); if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
+    const sf_=$('#oStFrom'), st_=$('#oStTo'); if(sf_){ sf_.onchange=st_.onchange=()=>setPeriod_(sf_.value,st_.value); }
+    const mo_=null; if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
     ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
   }
   const blank_=v=>{const t=String(v==null?'':v).trim(); return t===''||t==='غير محدد'||t==='—';};
@@ -2213,7 +2214,10 @@ const OrphansSchoolProject = (function(){
   }
   function renderCards(){
     fillMonthSelect_(); const hasPer=!!(ovFrom||ovTo); const PM=hasPer?periodPaid_():{};
-    const pe=$('#oStPay'); if(pe){ const o=pe.options; if(o.length>=3){ o[0].textContent=hasPer?'كل الطلاب':'كل التبرعات'; o[1].textContent=hasPer?'وصلتهم دفعة في الفترة':'لديه تبرعات'; o[2].textContent=hasPer?'لم تصلهم دفعة في الفترة':'بدون تبرعات'; } }
+    { const f_=$('#oStFrom'), t_=$('#oStTo'); if(f_){ f_.value=ovFrom||''; t_.value=ovTo||''; }
+      const pe=$('#oStPay'); if(pe && pe.__per!==hasPer){ pe.__per=hasPer;
+        pe.innerHTML=hasPer?'<option value="yes">وصلتهم دفعة في الفترة</option><option value="no">لم تصلهم دفعة في الفترة</option><option value="">كل الطلاب</option>':'<option value="">كل التبرعات</option><option value="yes">لديه تبرعات</option><option value="no">بدون تبرعات</option>';
+        pe.value=hasPer?'yes':''; } }
     const list=filterStudents(); if(hasPer) list.sort((a,b)=>((PM[String(b.box)]||{}).g||0)-((PM[String(a.box)]||{}).g||0));
     $('#oStCount').textContent=list.length+' طالب'+(hasPer?' · وصلهم '+usd(list.reduce((q,s)=>q+((PM[String(s.box)]||{}).g||0),0)):'');
     const pages=Math.max(1,Math.ceil(list.length/12));if(oPage>pages)oPage=1;
@@ -2843,7 +2847,7 @@ const UnifiedAdapter = (function(){
     financeNote:'كل الأرقام من المنصة مباشرة: كل تبرع خارجي بتاريخه ومتبرعه ورسوم الدفع عليه، وكل حركة صادرة من صناديق الأطفال، وحالة الكفالة والرصيد من لقطة المنصة اليومية.'});
   const University=make({legacy:StudentsProject,adapt:adaptUniversity,patchNouns:false,
     keep:[{id:'academic',from:'academic',label:'التحليل الأكاديمي',icon:'cap'}],
-    hideFilters:['oStDisp','oStHealth','oStPay'],
+    hideFilters:['oStDisp','oStHealth'],
     financeNote:'كل الأرقام من المنصة مباشرة: كل تبرع خارجي بتاريخه ومتبرعه ورسوم الدفع عليه، وكل حركة صادرة من صناديق الطلاب، وحالة الكفالة والرصيد من لقطة المنصة اليومية.'});
   return {Children,University};
 })();
