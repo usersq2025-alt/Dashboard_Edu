@@ -2674,7 +2674,7 @@ const EduCampaigns = (function(){
       kpi('bad','wallet',Math.round(T.out),'صرف تبرع ($)',T.nOut+' حركة — اضغط: أين ولماذا',null,'ec:out');
     const rows=Object.values(per).sort((a,b)=>(b.g+b.inn+b.out)-(a.g+a.inn+a.out)).slice(0,12);
     $('#ecOvBody').innerHTML=rows.map(a=>`<tr data-cid="${esc(a.c.id)}" style="cursor:pointer"><td><b>${esc(a.c.name)}</b> <span style="color:var(--text3)">#${esc(a.c.id)}</span></td><td class="num">${a.n?money(a.g):'—'}</td><td class="num">${a.n||'—'}</td><td class="num">${a.inn?money(a.inn):'—'}</td><td class="num">${a.out?money(a.out):'—'}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">لا حركات</td></tr>';
-    $('#ecOvBody').querySelectorAll('tr[data-cid]').forEach(tr=>tr.onclick=()=>{ try{Platform.goPage('list');}catch(_){} showDetail(tr.dataset.cid); });
+    $('#ecOvBody').querySelectorAll('tr[data-cid]').forEach(tr=>tr.onclick=()=>showDetail(tr.dataset.cid));
     const m=$('#ecOvMeta'); if(m) m.textContent=(fFrom||fTo?rangeLbl()+' · ':'')+Object.keys(DB.fundBy).length+' حملة لها بيانات صندوق من الورشة';
     box.onclick=e=>{ const k=e.target.closest('[data-go]'); if(!k||!/^ec:/.test(k.dataset.go)) return; openLedger(k.dataset.go.slice(3)); };
     try{countUp(box);}catch(_){}
@@ -2722,7 +2722,7 @@ const EduCampaigns = (function(){
     body+=`<div style="margin-top:14px"><button class="btn" type="button" id="ldCsv">${ic('file')} تنزيل هذه الحركات</button></div>`;
     Platform.openDrawer('',IC,T,'حملات التعليم · '+esc(rangeLbl()),'',`<div class="ldwrap">${body}</div>`);
     const root=$('#drawerContent'); if(!root) return;
-    root.querySelectorAll('[data-cid]').forEach(el=>el.onclick=()=>{ Platform.closeDrawer(); try{Platform.goPage('list');}catch(_){} showDetail(el.dataset.cid); });
+    root.querySelectorAll('[data-cid]').forEach(el=>el.onclick=()=>showDetail(el.dataset.cid));
     const b=$('#ldCsv'); if(b) b.onclick=()=>Platform.downloadCSV([['ID','الحملة','النوع','المبلغ','الرسوم','الصافي','المتبرع','الوصف','التاريخ','ملاحظات'],...L.map(r=>[r.id,r.cname,r.type,r.amt,r.fee,r.net,r.donor,r.desc,r.date,r.notes])],'حركات_'+T+'_'+(fFrom||'')+'_'+(fTo||''));
   }
   const short=n=>String(n||'').replace(/^حملة\s+/,'');
@@ -2737,7 +2737,7 @@ const EduCampaigns = (function(){
         <button class="btn" type="button" id="ecCsv">${ic('file')} تنزيل جدول البيانات</button></div>
       <div id="ecMonthBox"></div>
       <div class="tw"><table class="t"><thead id="ecHead"></thead><tbody id="ecBody"></tbody></table></div>
-      <div id="ecDetail"></div>
+      
     </section>`;
   }
   function filtered(){
@@ -2747,19 +2747,30 @@ const EduCampaigns = (function(){
     return L.sort((a,b)=>{const x=k(a),y=k(b); return (x>y?1:x<y?-1:0)*sDir;});
   }
   function showDetail(cid){
-    const host=$('#ecDetail'); if(!host) return; const c=DB.campaigns.find(x=>String(x.id)===String(cid))||{name:'',id:cid};
-    const F=(DB.fundBy[String(cid)]||[]).filter(x=>!fMonth||inR(x.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-    if(!DB.fundBy[String(cid)]){ host.innerHTML=`<div class="panel"><h3>${esc(c.name)} <span style="color:var(--text3)">#${esc(cid)}</span></h3><div style="color:var(--text3)">لم تُسحب حركات هذه الحملة من الورشة بعد.</div></div>`; host.scrollIntoView({behavior:'smooth'}); return; }
-    const a=fundAgg(cid,fMonth); const CAP=400;
-    const kind={in:'ok',trfin:'brand',trf:'warn',out:'bad',oth:'mute'};
-    host.innerHTML=`<div class="panel" style="margin-top:14px"><h3>${esc(c.name)} <span style="color:var(--text3)">#${esc(cid)}</span> — ${fMonth?rangeLbl():'كل الأوقات'} <button class="btn" type="button" id="ecDetCsv" style="margin-inline-start:10px">${ic('file')} تنزيل الحركات</button> <button class="btn" type="button" id="ecDetX">إغلاق</button></h3>
-      <div class="kpis">${kpi('ok','wallet',Math.round(a.g),'تبرع وارد — المبلغ ($)',a.n+' تبرعًا')}${kpi('brand','calc',Math.round(a.net),'الصافي ($)','رسوم '+Math.round(a.fee))}${kpi('brand','calc',Math.round(a.trfIn),'منقولة (واردة) ($)')}${kpi('warn','calc',Math.round(a.trf),'منقولة (صادرة) ($)',a.nTrf+' حركة')}${kpi('bad','wallet',Math.round(a.out),'صرف تبرع ($)',a.nOut+' حركة')}</div>
-      <div class="tw"><table class="t"><thead><tr><th>ID</th><th>النوع</th><th>المبلغ</th><th>الرسوم</th><th>الصافي</th><th>المتبرع</th><th>الوصف</th><th>التاريخ</th><th>ملاحظات</th><th>شهر المصروف</th></tr></thead><tbody>${F.slice(0,CAP).map(x=>`<tr><td class="num">${esc(x.id)}</td><td><span class="chip ${kind[kindOf(x.type)]}">${esc(x.type)}</span></td><td class="num">${money(x.amt)}</td><td class="num">${money(x.fee)}</td><td class="num">${money(x.net)}</td><td>${esc(x.donor||'—')}</td><td>${esc(x.desc||'')}</td><td class="num" style="white-space:nowrap">${esc(x.date)}</td><td style="min-width:200px">${esc(x.notes&&x.notes!=='—'?x.notes:'')}</td><td class="num">${esc(x.exp&&x.exp!=='—'?x.exp:'')}</td></tr>`).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--text3)">لا حركات</td></tr>'}</tbody></table></div>
-      ${F.length>CAP?`<div style="color:var(--text3);font-size:.85rem;padding:6px">يعرض أحدث ${CAP} حركة من ${F.length}؛ التنزيل يحوي الكل.</div>`:''}</div>`;
-    $('#ecDetX').onclick=()=>{host.innerHTML='';};
-    $('#ecDetCsv').onclick=()=>Platform.downloadCSV([['ID','النوع','المبلغ','الرسوم','الصافي','المتبرع','الوصف','التاريخ','ملاحظات','شهر المصروف'],...F.map(x=>[x.id,x.type,x.amt,x.fee,x.net,x.donor,x.desc,x.date,x.notes,x.exp])],'حركات_حملة_'+cid+(fMonth?'_'+(fFrom||'')+'_'+(fTo||''):''));
-    try{countUp(host);}catch(_){}
-    host.scrollIntoView({behavior:'smooth'});
+    const c=DB.campaigns.find(x=>String(x.id)===String(cid))||{name:'',id:cid,status:''};
+    const F=(DB.fundBy[String(cid)]||[]).filter(x=>!fMonth||inR(x.date)).map(x=>({...x,k:kindOf(x.type),cname:c.name})).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+    const chip=c.status==='نشطة'?'<span class="chip ok">نشطة</span>':'<span class="chip mute">'+esc(c.status||'')+'</span>';
+    if(!DB.fundBy[String(cid)]){ Platform.openDrawer('','#','#'+cid+' '+(c.name||''),'',chip,'<div style="color:var(--text3);padding:10px">لم تُسحب حركات هذه الحملة من الورشة بعد.</div>'); return; }
+    const sum=(f,v)=>F.filter(f).reduce((a,x)=>a+v(x),0);
+    const g=sum(x=>x.k==='in',x=>x.amt), fee=sum(x=>x.k==='in',x=>x.fee), nIn=F.filter(x=>x.k==='in').length;
+    const inn=sum(x=>x.k==='trfin',x=>x.amt), adm=sum(x=>x.k==='trf'&&/إدار/.test(x.desc),x=>x.amt), ops=sum(x=>x.k==='trf'&&/تشغيل/.test(x.desc),x=>x.amt), oth=sum(x=>x.k==='trf'&&!/إدار|تشغيل/.test(x.desc),x=>x.amt), out=sum(x=>x.k==='out',x=>x.amt);
+    const inTot=g+inn, outTot=fee+adm+ops+oth+out, net=inTot-outTot;
+    const parts=[['تبرع وارد',g,PAL[0]],['منقولة (واردة)',inn,PAL[2]]].filter(p=>p[1]>0), pout=[['صرف تبرع',out,PAL[3]],['حسم إداري',adm,PAL[1]],['حسم تشغيلي',ops,PAL[5]],['منقولة (صادرة) أخرى',oth,PAL[4]],['رسوم بوابات الدفع',fee,PAL[7]]].filter(p=>p[1]>0);
+    const strip=(L,tot)=>L.length?`<div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin:6px 0">${L.map(p=>`<i style="width:${p[1]/(tot||1)*100}%;background:${p[2]}" title="${esc(p[0])}"></i>`).join('')}</div>`+L.map(p=>`<div style="display:flex;align-items:center;gap:8px;font-size:.84rem;padding:2px 0"><i style="width:10px;height:10px;border-radius:3px;background:${p[2]}"></i><span style="flex:1">${p[0]}</span><b class="num">${money(p[1])}</b></div>`).join(''):'<div style="color:var(--text3);font-size:.84rem">لا شيء</div>';
+    const outs=F.filter(x=>x.k==='out'), byP=groupBy(outs,r=>catP(purposeOf(r)),r=>r.amt);
+    const ins=F.filter(x=>x.k==='in'), byG=groupBy(ins,r=>r.desc||'غير محدد',r=>r.amt);
+    const topD=ins.slice().sort((a,b)=>b.amt-a.amt).slice(0,5);
+    const sec=(t,h)=>`<div class="ldsec"><h4>${t}</h4>${h}</div>`;
+    const CAP=60; const kind={in:'ok',trfin:'brand',trf:'warn',out:'bad',oth:'mute'};
+    let body=`<div class="ldwrap"><div class="lds"><div class="ldbig num" style="color:${net<0?'var(--bad)':'var(--brand)'}">${money(net)}</div><div class="ldsub">صافي حركة الفترة (الداخل − الخارج) · ${esc(fMonth?rangeLbl():'كل الأوقات')}</div></div>
+      <div class="ldstats"><div><b class="num">${money(inTot)}</b><span>داخل</span></div><div><b class="num">${money(outTot)}</b><span>خارج</span></div><div><b class="num">${nIn}</b><span>تبرعًا</span></div></div>`;
+    body+=sec('ما دخل',strip(parts,inTot))+sec('ما خرج',strip(pout,outTot));
+    if(outs.length) body+=sec('لماذا صُرف؟',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${donut(byP,out)}<div style="flex:1;min-width:180px">${legend(byP,out)}</div></div>`+byP.map((o,i)=>{ const it=groupBy(o.rows,r=>purposeOf(r),r=>r.amt); return `<details class="ldd"><summary><i style="background:${PAL[i%PAL.length]}"></i><b>${esc(o.k)}</b><span class="num">${money(o.v)}</span></summary>${it.map(q=>`<div class="ldi"><span>${esc(q.k)}${q.n>1?' ×'+q.n:''}</span><b class="num">${money(q.v)}</b></div>`).join('')}</details>`; }).join(''));
+    if(ins.length) body+=sec('من أي طريقة وصل؟',`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${donut(byG,g)}<div style="flex:1;min-width:180px">${legend(byG,g)}</div></div>`)+sec('متى وصلت التبرعات؟',timeline(ins,r=>r.amt))+sec('أكبر التبرعات',topD.map(r=>`<div class="ldi"><span>${esc(r.donor||'—')}</span><span class="ldc">${esc(String(r.date).slice(0,10))}</span><b class="num">${money(r.amt)}</b></div>`).join(''));
+    body+=sec('آخر الحركات ('+F.length+')',`<div class="tw"><table class="t"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>الوصف / ملاحظة</th></tr></thead><tbody>${F.slice(0,CAP).map(x=>`<tr><td class="num" style="white-space:nowrap">${esc(String(x.date).slice(0,10))}</td><td><span class="chip ${kind[x.k]}">${esc(x.type)}</span></td><td class="num"><b>${money(x.amt)}</b></td><td style="font-size:.78rem">${esc(x.k==='out'?purposeOf(x):(x.desc||''))}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--text3)">لا حركات</td></tr>'}</tbody></table></div>${F.length>CAP?`<div style="color:var(--text3);font-size:.8rem;padding:6px">يعرض أحدث ${CAP} من ${F.length}؛ التنزيل يحوي الكل.</div>`:''}`);
+    body+=`<div style="margin-top:14px"><button class="btn" type="button" id="ecDetCsv">${ic('file')} تنزيل الحركات</button></div></div>`;
+    Platform.openDrawer('','#','#'+cid+' · '+(c.name||''),esc(fMonth?rangeLbl():'كل الأوقات'),chip,body);
+    const bt=$('#ecDetCsv'); if(bt) bt.onclick=()=>Platform.downloadCSV([['ID','النوع','المبلغ','الرسوم','الصافي','المتبرع','الوصف','التاريخ','ملاحظات','شهر المصروف'],...F.map(x=>[x.id,x.type,x.amt,x.fee,x.net,x.donor,x.desc,x.date,x.notes,x.exp])],'حركات_حملة_'+cid+(fMonth?'_'+(fFrom||'')+'_'+(fTo||''):''));
   }
   function drawList(){
     const L=filtered(); const cols=[['id','#'],['name','الحملة'],['status','الحالة'],...(fMonth?[['mA','تبرع وارد — المبلغ ($)'],['mN','عدد التبرعات'],['mFee','الرسوم'],['mNet','الصافي'],['mTrfIn','منقولة (واردة)'],['mTrf','منقولة (صادرة)'],['mOut','صرف تبرع']]:[]),['required','الهدف'],['paid','المحصّل'],['pct','التقدّم'],['spent','المصروف'],['balance','الرصيد'],['donationsCount','التبرعات']];
