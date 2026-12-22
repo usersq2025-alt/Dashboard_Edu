@@ -1166,6 +1166,7 @@ const StudentsProject = (function(){
     <div class="slabel">التحليل البصري</div><div class="grid g2" id="sOvCharts"></div></section>`;}
   function secAcademic(){return `<section class="page" data-page="academic">
     <div class="phead"><div><div class="eb">الأكاديمي</div><h1>التحليل الأكاديمي</h1></div></div>
+    <div class="toolbar"><label>من <input type="date" id="sAcFrom"></label><label>إلى <input type="date" id="sAcTo"></label>${periodChips('sAcFrom','sAcTo')}<span class="cnt" id="sAcScope"></span></div>
     <div class="kpis" id="sAcKpis"></div>
     <div id="sAcNote"></div>
     <div class="slabel">التوزيعات</div>
@@ -1231,10 +1232,16 @@ const StudentsProject = (function(){
     if(aC('unis')){const uc=topCounts(s=>s.university,6);C.push(`<div class="panel"><h3>أكثر الجامعات تمثيلاً <span class="tag">أعلى 6</span></h3>${hbars(uc)}</div>`);}
     $('#sOvCharts').innerHTML=C.join('');
   }
+  let lastAc_=null;
+  window.__acSync=()=>{ if(lastAc_!==null&&document.getElementById('sAcKpis')) buildAcademic(lastAc_); };
   function buildAcademic(aC){
+    lastAc_=aC; const P=window.__period||{from:'',to:''}; const fo=$('#sAcFrom'), to=$('#sAcTo');
+    if(fo){ fo.value=P.from||''; to.value=P.to||''; if(!fo.__b){ fo.__b=1; fo.onchange=to.onchange=()=>{ if(window.__setPeriod) window.__setPeriod(fo.value,to.value); else { window.__period={from:fo.value,to:to.value}; buildAcademic(lastAc_);} }; } }
+    const paid=(P.from||P.to)&&window.__paidBoxes?window.__paidBoxes():null;
     const a=agg();
     const has=v=>String(v||'').trim()!=='';
-    const RG=DB.students.filter(s=>has(s.university)||has(s.major)||has(s.year)||has(s.admissionType));
+    const RG=DB.students.filter(s=>has(s.university)||has(s.major)||has(s.year)||has(s.admissionType)).filter(s=>!paid||paid.has(String(s.box)));
+    const sc=$('#sAcScope'); if(sc) sc.textContent=paid?('الطلاب الذين وصلتهم دفعة في الفترة: '+RG.length):'';
     const cnt=(fn,lim)=>{const m={};RG.forEach(s=>{const k=String(fn(s)||'').trim();if(k)m[k]=(m[k]||0)+1;});const L=Object.entries(m).sort((x,y)=>y[1]-x[1]);const top=L.slice(0,lim).map(([label,value])=>({label,value}));const rest=L.slice(lim).reduce((x,y)=>x+y[1],0);if(rest)top.push({label:'أخرى ('+(L.length-lim)+')',value:rest});return top;};
     const gen=RG.filter(s=>/عام/.test(s.admissionType||'')).length, par=RG.filter(s=>/موازي/.test(s.admissionType||'')).length;
     const ages=RG.map(s=>n0(s.age)).filter(x=>x>0);
@@ -1652,7 +1659,7 @@ const OrphansSchoolProject = (function(){
   function setPeriod_(f,t){ ovFrom=f||''; ovTo=t||''; if($('#oOvFrom')) $('#oOvFrom').value=ovFrom; if($('#oOvTo')) $('#oOvTo').value=ovTo; if($('#oOvKpis')) buildOverview(lastOvAllowK,lastOvAllowC); refreshTabsFromOverviewScope_(); }
   window.__setPeriod=setPeriod_;
   function refreshTabsFromOverviewScope_(){
-    window.__period={from:ovFrom||'',to:ovTo||''}; if(window.__wkSync) try{window.__wkSync();}catch(_){}
+    window.__period={from:ovFrom||'',to:ovTo||''}; if(window.__wkSync) try{window.__wkSync();}catch(_){} if(window.__acSync) try{window.__acSync();}catch(_){}
     updateScopeBanners_();
     if($('#oFinFrom')) $('#oFinFrom').value=ovFrom||'';
     if($('#oFinTo')) $('#oFinTo').value=ovTo||'';
@@ -1908,6 +1915,7 @@ const OrphansSchoolProject = (function(){
       <select id="oStSponsor"><option value="">كل الحالات</option><option value="yes">مكفول</option><option value="no">غير مكفول</option></select>
       <select id="oStActive"><option value="">كل النشاط</option><option value="yes">نشط</option><option value="no">غير نشط</option></select>
       <select id="oStMonth" title="اختر شهرًا لعرض المستفيدين فيه"><option value="">كل الأشهر</option></select>
+      <select id="oStMissing"><option value="">اكتمال البيانات (الكل)</option><option value="yes">نشطون ببيانات ناقصة</option></select>
       <select id="oStOrphan"><option value="">يتيم وغير يتيم</option><option value="yes">أيتام</option><option value="no">غير أيتام</option></select>
       <select id="oStPay"><option value="">كل التبرعات</option><option value="yes">لديه تبرعات</option><option value="no">بدون تبرعات</option></select>
       <select id="oStDisp"><option value="">نازح/مقيم (الكل)</option><option value="نازح">نازح</option><option value="مقيم">مقيم</option></select>
@@ -2002,9 +2010,10 @@ const OrphansSchoolProject = (function(){
       if(aK('active'))K.push(kpi('ok','check',a.active,'نشط على المنصة',null,null,'act:yes'));
       if(aK('inactive'))K.push(kpi('warn','clock',a.inactive,'غير نشط',null,null,'act:no'));
     }
+    { const nm=scopedStudents_().filter(incompleteActive_).length; K.push(kpi(nm?'warn':'ok','alert',nm,'نشطون ببيانات ناقصة',nm?'اضغط لعرض من تنقصه بيانات':'كل بيانات النشطين مكتملة',null,nm?'mi:yes':null)); }
     if(a.hasProg&&aK('avgProgress'))K.push(kpi('gold','percent',a.avgProgress,'متوسط نسبة الإنجاز %'));
     $('#oOvKpis').innerHTML=K.join('');countUp($('#oOvKpis'));
-    $('#oOvKpis').onclick=e=>{const k=e.target.closest('[data-go]'); if(!k) return; const [t,v]=k.dataset.go.split(':'); const id={sp:'#oStSponsor',g:'#oStGender',act:'#oStActive',or:'#oStOrphan'}[t]; Platform.goPage('students'); setTimeout(()=>{ ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStPay','#oStDisp','#oStHealth'].forEach(q=>{const el=$(q); if(el) el.value='';}); const el=$(id); if(el){el.value=v; el.dispatchEvent(new Event('change',{bubbles:true}));} },60); };
+    $('#oOvKpis').onclick=e=>{const k=e.target.closest('[data-go]'); if(!k) return; const [t,v]=k.dataset.go.split(':'); const id={sp:'#oStSponsor',g:'#oStGender',act:'#oStActive',or:'#oStOrphan',mi:'#oStMissing'}[t]; Platform.goPage('students'); setTimeout(()=>{ ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(q=>{const el=$(q); if(el) el.value='';}); const el=$(id); if(el){el.value=v; el.dispatchEvent(new Event('change',{bubbles:true}));} },60); };
 
     const finLabel=$('#oOvFinLabel');
     const F=[];
@@ -2178,8 +2187,13 @@ const OrphansSchoolProject = (function(){
   function initFilters(){
     refillStudentFilterOptions_();
     const mo_=$('#oStMonth'); if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
-    ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
+    ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
   }
+  const blank_=v=>{const t=String(v==null?'':v).trim(); return t===''||t==='غير محدد'||t==='—';};
+  function missingOf_(s){ const m=[]; if(blank_(s.gender)) m.push('الجنس'); if(blank_(s.city)) m.push('المدينة'); if(!(n0(s.age)>0)) m.push('العمر'); if(blank_(s.grade)) m.push(s.university!==undefined?'السنة الدراسية':'الصف');
+    if(s.isOrphan==='') m.push('اليتم'); if(s.university!==undefined){ if(blank_(s.university)) m.push('الجامعة'); if(blank_(s.major)) m.push('التخصص'); if(blank_(s.admissionType)) m.push('نوع القبول'); } return m; }
+  const incompleteActive_=s=>isActiveStudent(s)&&missingOf_(s).length>0;
+  window.__paidBoxes=()=>{ const o=new Set(); if(ovFrom||ovTo) Object.keys(periodPaid_()).forEach(k=>o.add(k)); return o; };
   let paidMapKey_='', paidMap_={};
   function periodPaid_(){ const k=(ovFrom||'')+'|'+(ovTo||'')+'|'+DB.donations.length; if(k===paidMapKey_) return paidMap_; paidMapKey_=k; paidMap_={};
     DB.donations.forEach(d=>{const day=String(d.date||'').slice(0,10); if(ovFrom&&day<ovFrom) return; if(ovTo&&day>ovTo) return; const b=String(d.box); const o=paidMap_[b]||(paidMap_[b]={n:0,g:0,net:0}); o.n++; o.g+=donationGross_(d); o.net+=donationNet_(d);}); return paidMap_; }
@@ -2191,6 +2205,7 @@ const OrphansSchoolProject = (function(){
       {const orp=$('#oStOrphan')?$('#oStOrphan').value:''; if(orp==='yes'&&s.isOrphan!==true)return false; if(orp==='no'&&s.isOrphan===true)return false;}
       if(sp==='yes'&&!isSponsored(s))return false;if(sp==='no'&&isSponsored(s))return false;
       if(!activeMatch(s,act))return false;
+      if($('#oStMissing')&&$('#oStMissing').value==='yes'&&!incompleteActive_(s))return false;
       {const hasP=(ovFrom||ovTo)?!!periodPaid_()[String(s.box)]:n0(s.donationsCount)>0; if(pay==='yes'&&!hasP)return false; if(pay==='no'&&hasP)return false;}
       if(disp&&String(s.displaced||'').trim()!==disp)return false;
       if(health&&s.healthStatus!==health)return false;
@@ -2218,6 +2233,7 @@ const OrphansSchoolProject = (function(){
           ${hasPer?`<div class="rw"><span>وصل في الفترة</span><b>${(PM[String(s.box)]||{}).n||0} · ${usd((PM[String(s.box)]||{}).g||0)}</b></div>`:`<div class="rw"><span>تبرعات · وارد الصندوق</span><b>${paid} · ${usd(s.totalIn)}</b></div>`}
           <div class="rw"><span>الرصيد الحالي</span><b>${usd(s.remainingBalance)}</b></div>
           <div class="strip">${strip}</div>
+          ${incompleteActive_(s)?`<div class="rw" style="color:#b45309"><span>ناقص</span><b>${esc(missingOf_(s).join('، '))}</b></div>`:''}
           <div class="ft">${sc}${ac}<span class="dt num">#${esc(s.box)}</span></div></div></div>`;}).join('');
     let p=`<button ${oPage===1?'disabled':''} onclick="OrphansSchoolProject.setPage(${oPage-1})">${ic('chev')}</button>`;
     for(let i=1;i<=pages;i++){if(pages>7&&Math.abs(i-oPage)>2&&i!==1&&i!==pages){if(i===2||i===pages-1)p+=`<button disabled>…</button>`;continue;}p+=`<button class="${i===oPage?'active':''}" onclick="OrphansSchoolProject.setPage(${i})">${i}</button>`;}
@@ -2297,6 +2313,7 @@ const OrphansSchoolProject = (function(){
       if(grade&&s.grade!==grade)return false;
       if(sp==='yes'&&!isSponsored(s))return false;if(sp==='no'&&isSponsored(s))return false;
       if(!activeMatch(s,act))return false;
+      if($('#oStMissing')&&$('#oStMissing').value==='yes'&&!incompleteActive_(s))return false;
       if(disp&&String(s.displaced||'').trim()!==disp)return false;
       if(health&&s.healthStatus!==health)return false;
       if(q&&!`${s.name} ${s.box} ${s.city}`.toLowerCase().includes(q))return false;
@@ -2760,7 +2777,7 @@ const UnifiedAdapter = (function(){
         sponsored:P?P.sponsored:false,sponsorName:P?P.sponsor:'',sponsorStart:s.sponsorStart||'',stopDate:s.sponsorStop||'',
         monthlyAmount:P?P.monthly:0,totalIn:P?P.inn:n0(s.totalIn),totalPaid:P?P.out:n0(s.totalPaid),remainingBalance:P?P.bal:n0(s.balance),progressPct:0,
         donationsCount:X.has?(X.cnt[String(s.box)]||0):n0(s.payCount),months:{},boxLink:s.boxLink||'',
-        guardian:[s.university,s.major].filter(Boolean).join(' · '),lat:s.lat,lng:s.lng,lastSync:X.snapAt||j.generated||''};
+        guardian:[s.university,s.major].filter(Boolean).join(' · '),university:s.university||'',major:s.major||'',admissionType:s.admissionType||'',lat:s.lat,lng:s.lng,lastSync:X.snapAt||j.generated||''};
     });
     const donations=X.has?X.donations(names):(j.payments||[]).filter(p=>n0(p.amountIn)>0).map(p=>({box:p.box,name:p.student||names[String(p.box)]||'',
       paymentId:p.id,date:p.date,amount:n0(p.amountIn),netAmount:n0(p.amountIn),donorName:p.donorName||'',donorId:'',donorEmail:''}));
