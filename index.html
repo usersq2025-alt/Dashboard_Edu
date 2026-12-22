@@ -1831,7 +1831,9 @@ const OrphansSchoolProject = (function(){
         kpi('gold','users',donors,'عدد المتبرعين')+
         kpi('warn','child',students,'طلاب مستفيدون')+
         kpi('ok','wallet',Math.round(trf),'حُوّل للمدرسة ($)')+
-        kpi('warn','calc',Math.round(ded),'حسم إداري وتشغيلي ($)');
+        kpi('warn','calc',Math.round(oc['حسم إداري']||0),'حسم إداري ($)')+
+        kpi('warn','calc',Math.round(oc['حسم تشغيلي']||0),'حسم تشغيلي ($)')+
+        kpi('ok','wallet',Math.round(totalNet-ded),'المتبقي بعد الحسم الإداري والتشغيلي ($)','الصافي بعد رسوم البوابات − الحسم');
       countUp($('#oFinKpis'));
       /* أين تذهب التبرعات — ضمن الفترة المختارة */
       const flow=$('#oFinFlow');
