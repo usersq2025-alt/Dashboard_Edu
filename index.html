@@ -2519,8 +2519,7 @@ const CampaignsProject = (function(){
 const EduCampaigns = (function(){
   let DB={campaigns:[]};
   let fStatus='all', fQ='', fMonth='', sCol='id', sDir=-1;
-  const NONEDU=new Set(['965','541','368','247']); /* حملات الطفولة المكسورة: ليست للتعليم */
-  const MONN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    const MONN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   const monLbl=m=>m?(MONN[+m.slice(5,7)-1]+' '+m.slice(0,4)):'';
   const PAGES=[
     {id:'overview',label:'النظرة العامة',icon:'gauge'},
@@ -2632,8 +2631,7 @@ const EduCampaigns = (function(){
     $('#ecCount').textContent=L.length+' حملة';
     const box=$('#ecMonthBox');
     if(box){ if(fMonth){ const S=f=>L.reduce((a,c)=>a+n0(c[f]),0); const tA=S('mA'), tN=S('mN'), tFee=S('mFee'), tNet=S('mNet'), tTrf=S('mTrf'), tOut=S('mOut'); const nF=L.filter(c=>c.hasF).length;
-      const X=L.filter(c=>NONEDU.has(String(c.id))), xA=X.reduce((a,c)=>a+c.mA,0), xN=X.reduce((a,c)=>a+c.mN,0);
-      box.innerHTML=`<div class="kpis">${kpi('ok','wallet',Math.round(tA),'وارد '+monLbl(fMonth)+' — مجمل ($)','كل الحملات المعروضة')}${kpi('gold','calc',tN,'عدد التبرعات')}${kpi('brand','wallet',Math.round(tNet),'الصافي بعد الرسوم ($)')}${kpi('warn','calc',Math.round(tTrf),'المنقول خلال الشهر ($)','نسب إدارية وتشغيلية وغيرها')}${kpi('bad','wallet',Math.round(tOut),'المصروف خلال الشهر ($)')}${X.length?kpi('ok','wallet',Math.round(tA-xA),'مجمل الوارد بدون «الطفولة المكسورة» ($)','حملات التعليم: '+(tN-xN)+' تبرعًا'):''}</div>
+      box.innerHTML=`<div class="kpis">${kpi('ok','wallet',Math.round(tA),'وارد '+monLbl(fMonth)+' — مجمل ($)','كل الحملات المعروضة')}${kpi('gold','calc',tN,'عدد التبرعات')}${kpi('brand','wallet',Math.round(tNet),'الصافي بعد الرسوم ($)')}${kpi('warn','calc',Math.round(tTrf),'المنقول خلال الشهر ($)','نسب إدارية وتشغيلية وغيرها')}${kpi('bad','wallet',Math.round(tOut),'المصروف خلال الشهر ($)')}</div>
       <div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx"><p>أرقام صندوق الحملات من الورشة متوفرة لـ <b>${nF}</b> من ${L.length} حملة معروضة${nF<L.length?'؛ البقية (—) من تبرعات صفحة الحملة العامة فقط ولا تشمل المنقول والمصروف':''}. اضغط أي حملة لرؤية حركاتها برقم الدفعة والملاحظات.</p></div></div>`; countUp(box); } else box.innerHTML=''; }
   }
 
@@ -3131,7 +3129,7 @@ const EducationHub = (function(){
 
   /* ===== التقرير المالي: كل ما وصل قسم التعليم من الخارج في فترة تختارها (صناديق الطلاب + الحملات) ===== */
   /* حملات «الطفولة المكسورة» تتبع قسمًا آخر، لا تدخل أرقام التعليم (تطابق أرقام فريق ملهم لشهر 11) */
-  const NON_EDU=new Set(['965','541','368','247']);
+  const NON_EDU=new Set([]); /* حملات «الطفولة المكسورة» تدخل في التعليم (تصل لمشروع الطفولة المكسورة)، فلا استثناء */
   function repCalc(R){
     const inR=d=>!!d&&(!R.from||d>=R.from)&&(!R.to||d<=R.to);
     const F=finStats(finRows()||[],R); const cs=(S.campaigns&&!S.campaigns.failed)?S.campaigns:null;
@@ -3174,7 +3172,7 @@ const EducationHub = (function(){
         ${card('إلى حملات التعليم',money(D.cu),fmt(D.cn)+' تبرّعًا في '+fmt(D.rows.length)+' حملة')}
         ${card('الصافي بعد رسوم الدفع (للصناديق)',money(T.inc-T.fee),'رسوم الحملات غير معلنة على الموقع')}
       </div>
-      <p style="font-size:.8rem;color:var(--text3);margin:6px 0 0">الإجمالي = تبرعات خارجية جديدة فقط. ما يُحوَّل بين الصناديق والحملات لا يُحسب هنا حتى لا يتكرر المبلغ مرتين.${D.xn?` مستثنى من الإجمالي: حملات «الطفولة المكسورة» (ليست للتعليم) — ${fmt(D.xn)} تبرّعًا بقيمة ${money(D.xu)} في هذه الفترة.`:''}</p></div>
+      <p style="font-size:.8rem;color:var(--text3);margin:6px 0 0">الإجمالي = تبرعات خارجية جديدة فقط. ما يُحوَّل بين الصناديق والحملات لا يُحسب هنا حتى لا يتكرر المبلغ مرتين.</p></div>
 
     <div class="slabel">تبرعات صناديق الطلاب في الفترة</div>
     <div class="panel" style="margin-bottom:16px"><div class="tw"><table class="t"><thead><tr><th>المشروع</th><th>الوارد ($)</th><th>عدد التبرعات</th><th>رسوم الدفع ($)</th><th>الصافي ($)</th></tr></thead><tbody>${D.F.rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="num">${money(r.inc)}</td><td class="num">${fmt(r.cnt)}</td><td class="num">${money(r.fee)}</td><td class="num">${money(r.inc-r.fee)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">لا حركة في هذه الفترة</td></tr>'}<tr style="font-weight:800"><td>المجموع</td><td class="num">${money(T.inc)}</td><td class="num">${fmt(T.cnt)}</td><td class="num">${money(T.fee)}</td><td class="num">${money(T.inc-T.fee)}</td></tr></tbody></table></div>
