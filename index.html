@@ -2829,7 +2829,12 @@ const UnifiedAdapter = (function(){
     function onPageShow(id){
       try{ if(OWN.includes(id)) M.onPageShow&&M.onPageShow(id); else L.onPageShow&&L.onPageShow(id); }catch(_){}
     }
-    return {setData,render,onPageShow,PAGES,ELEMENTS:M.ELEMENTS,agg:()=>({})};
+    function softRefresh(perm){
+      M.softRefresh(perm);   /* لا نعيد بناء الصفحة: تبقى الفترة والتبويب والفلاتر كما اختارها المستخدم */
+      if(window.__wkSync) try{window.__wkSync();}catch(_){}
+      if(window.__acSync) try{window.__acSync();}catch(_){}
+    }
+    return {setData,render,onPageShow,softRefresh,PAGES,ELEMENTS:M.ELEMENTS,agg:()=>({})};
   }
 
   const Children=make({legacy:ChildrenProject,adapt:adaptChildren,patchNouns:true,
