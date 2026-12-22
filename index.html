@@ -1519,7 +1519,7 @@ const OrphansSchoolProject = (function(){
     DB.outgoing=j.outgoing||[];
     DB.internalIn=j.internalIn||[];
     DB.year=(new Date(j.generated||Date.now())).getFullYear()||new Date().getFullYear();
-    DB.snapAt=j.snapAt||''; DB.csvName=j.csvName||'';
+    DB.snapAt=j.snapAt||''; DB.csvName=j.csvName||''; DB.sponsorEvents=j.sponsorEvents||[]; DB.statusChanges=j.statusChanges||[];
     if(j.csvName==='الطفولة_المكسورة') window.__donChildren=(j.donations||[]).map(d=>({box:String(d.box),date:String(d.date||'').slice(0,10),amount:parseMoney(d.amount)}));
     DB.donations=(j.donations||[]).map(d=>{
       const gross=parseMoney(d.amount);
@@ -1620,8 +1620,13 @@ const OrphansSchoolProject = (function(){
     a.periodDonorsCount=new Set(donationsInRange.map(d=>d.donorId||d.donorEmail||d.donorName).filter(Boolean)).size;
     a.periodStudentsPaid=new Set(donationsInRange.map(d=>String(d.box))).size;
     const inR=v=>{const t=String(v||'').slice(0,10); return !!t&&t>=from&&t<=to;};
+    if((DB.sponsorEvents||[]).length||(DB.statusChanges||[]).length){
+      a.periodStarts=DB.sponsorEvents.filter(e=>e[1]&&inR(e[1])).length;
+      const stopBox=new Set(); DB.sponsorEvents.forEach(e=>{ if(e[2]&&inR(e[2])) stopBox.add(String(e[0])); }); DB.statusChanges.forEach(c=>{ if(c[3]==='غير نشط'&&inR(c[0])) stopBox.add(String(c[1])); });
+      a.periodStops=stopBox.size; a.evMode=true;
+    }else{
     a.periodStarts=DB.students.filter(x=>inR(x.sponsorStart)).length;
-    a.periodStops=DB.students.filter(x=>inR(x.stopDate)).length;
+    a.periodStops=DB.students.filter(x=>inR(x.stopDate)).length;}
     a.withStart=DB.students.filter(x=>x.sponsorStart).length;
     return {mode:'historical', S, a};
   }
@@ -2011,8 +2016,8 @@ const OrphansSchoolProject = (function(){
       F.push(kpi('brand','trend',a.periodDonationsCount||0,'عدد التبرعات'));
       F.push(kpi('brand','users',a.periodDonorsCount||0,'عدد المتبرعين'));
       F.push(kpi('ok','heart',a.periodStudentsPaid||0,'طلاب وصلتهم دفعة','بالفترة'));
-      F.push(kpi('ok','check',a.periodStarts||0,'كفالات بدأت بالفترة','تاريخ البداية مسجّل لـ '+(a.withStart||0)+' من '+DB.students.length+' طالبًا'));
-      F.push(kpi('warn','clock',a.periodStops||0,'كفالات توقفت بالفترة'));
+      F.push(kpi('ok','check',a.periodStarts||0,'كفالات بدأت بالفترة',a.evMode?'من سجل الكفالات في المنصة':'تاريخ البداية مسجّل لـ '+(a.withStart||0)+' من '+DB.students.length+' طالبًا'));
+      F.push(kpi('warn','clock',a.periodStops||0,'كفالات توقفت بالفترة',a.evMode?'انتهت الكفالة أو صار الطالب غير نشط':''));
     }else{
       if(finLabel)finLabel.textContent='المتابعة المالية (من المنصة)';
       if(aK('totalPaid'))F.push(kpi('ok','wallet',Math.round(a.totalIn),'إجمالي الوارد إلى الصناديق ($)','كل الفترات · من المنصة'));
@@ -2726,7 +2731,7 @@ const UnifiedAdapter = (function(){
     const e=j.extra||{};
     const pays=(e.payments||[]), outs=(e.outgoing||[]).filter(o=>n0(o[2])>0), inns=(e.internalIn||[]);
     const cnt={}; pays.forEach(x=>{const k=String(x[0]); cnt[k]=(cnt[k]||0)+1;});
-    return {has:!!(e.snap&&Object.keys(e.snap).length), snap:e.snap||{}, snapAt:e.snapAt||'', cnt,
+    return {has:!!(e.snap&&Object.keys(e.snap).length), snap:e.snap||{}, snapAt:e.snapAt||'', cnt, sponsorEvents:e.sponsorEvents||[], statusChanges:e.statusChanges||[],
       donations:names=>pays.map(x=>({box:x[0],name:names[String(x[0])]||'',paymentId:x[5]||'',date:x[1],amount:n0(x[2]),netAmount:Math.round((n0(x[2])-n0(x[3]))*100)/100,donorName:x[4]||'',donorId:'',donorEmail:''})),
       outgoing:outs.map(o=>({box:o[0],date:o[1],amount:n0(o[2]),category:o[3]||'أخرى'})),
       internalIn:inns.map(o=>({box:o[0],date:o[1],amount:n0(o[2]),source:o[3]||''}))};
@@ -2743,7 +2748,7 @@ const UnifiedAdapter = (function(){
         monthlyAmount:P?P.monthly:n0(c.monthly),totalIn:P?P.inn:0,totalPaid:P?P.out:0,remainingBalance:P?P.bal:0,progressPct:0,
         donationsCount:X.cnt[String(c.box)]||0,months:{},lat:c.lat,lng:c.lng,lastSync:X.snapAt||j.generated||''};
     });
-    return {students,donations:X.donations(names),outgoing:X.outgoing,internalIn:X.internalIn,generated:j.generated,snapAt:X.snapAt,csvName:'الطفولة_المكسورة'};
+    return {students,donations:X.donations(names),outgoing:X.outgoing,internalIn:X.internalIn,sponsorEvents:X.sponsorEvents,statusChanges:X.statusChanges,generated:j.generated,snapAt:X.snapAt,csvName:'الطفولة_المكسورة'};
   }
 
   function adaptUniversity(j){
