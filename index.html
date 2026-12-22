@@ -1850,7 +1850,7 @@ const OrphansSchoolProject = (function(){
         flow.innerHTML=(total||outList.length)?`<div class="slabel">كيف تم التصرف بالتبرعات الواردة؟</div><div class="panel"><div class="tw"><table class="t"><thead><tr><th>البند</th><th>المبلغ ($)</th><th>من الوارد</th></tr></thead><tbody>
           <tr><td><b>التبرعات الواردة (مجمل)</b></td><td class="num"><b>${usd(total)}</b></td><td class="num">100%</td></tr>
           <tr><td>${FEE_LABEL}</td><td class="num">${usd(totalFee)}</td><td class="num">${pct(totalFee)}</td></tr>
-          ${rowsF.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
+          ${rowsF.map(([k,v])=>`<tr><td>${esc(k==='نقل إلى صندوق برنامج'?'نقل دفعة إلى حملة برنامج (مثل: التعليم أولاً — مبالغ صناديق الطلاب المتوقفة)':k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
           <tr><td><b>المتبقي من وارد الفترة</b></td><td class="num"><b>${usd(left)}</b></td><td class="num"><b>${pct(left)}</b></td></tr>
           </tbody></table></div>
           ${spend?`<div class="slabel" style="margin-top:16px">مصاريف الفترة — صرف تبرع</div><div class="tw"><table class="t"><thead><tr><th>البند</th><th>عدد الدفعات</th><th>المستفيدون</th><th>المبلغ ($)</th></tr></thead><tbody>
