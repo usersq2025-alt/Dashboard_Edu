@@ -860,9 +860,9 @@ const ChildrenProject = (function(){
     return{total:ch.length,males,females,genderUnknown,orphans,paid,late,
       coverage:ch.length?Math.round(paid/ch.length*100):0,monthValue:ch.reduce((a,c)=>a+amtMonth(c,DB.currentMonthIndex),0),yearValue:ch.reduce((a,c)=>a+amtSum(c),0),yearMarks,actual:ch.some(c=>Array.isArray(c.amounts))};
   }
-  let wkFrom=-1, wkTo=-1, lastWkA=null;
-  const wkRange=()=>{const cur=DB.currentMonthIndex||0; let f=wkFrom<0?0:wkFrom, t=wkTo<0?cur:wkTo; if(f>t){const x=f;f=t;t=x;} return [f,t];};
-  const amtRange=c=>{const [f,t]=wkRange(); let q=0; for(let i=f;i<=t;i++) q+=amtMonth(c,i); return q;};
+  let lastWkA=null;
+  const wkPer=()=>window.__period||{from:'',to:''};
+  const amtRange=c=>{ const P=wkPer(), D=window.__donChildren; if(!D) return amtSum(c); if(!P.from&&!P.to) return D.reduce((q,d)=>q+(String(d.box)===String(c.box)?n0(d.amount):0),0); return D.reduce((q,d)=>(String(d.box)===String(c.box)&&(!P.from||d.date>=P.from)&&(!P.to||d.date<=P.to))?q+n0(d.amount):q,0); };
   function workerStats(){
     const m={};DB.children.forEach(c=>{const w=String(c.fieldWorker||'').trim()||'بلا ميداني مسجّل';const P=DB.snap[String(c.box)]||{};
       m[w]=m[w]||{name:w,none:!String(c.fieldWorker||'').trim(),kids:0,active:0,spons:0,gotNow:0,usd:0,bal:0};m[w].kids++;
@@ -932,7 +932,7 @@ const ChildrenProject = (function(){
     <div class="alist" id="cAlList"></div></section>`;}
   function pageWorkers(a){return `<section class="page" data-page="workers">
     <div class="phead"><div><div class="eb">الأداء الميداني</div><h1>مؤشرات أداء الميدانيين</h1></div></div>
-    <div class="toolbar"><label>من شهر <select id="cWkFrom"></select></label><label>إلى شهر <select id="cWkTo"></select></label>${(()=>{return ['<button type="button" class="btn" id="cWkM0">هذا الشهر</button>','<button type="button" class="btn" id="cWkAll">كل السنة</button>'].join('');})()}</div>
+    <div class="toolbar"><label>من <input type="date" id="cWkFrom"></label><label>إلى <input type="date" id="cWkTo"></label>${periodChips('cWkFrom','cWkTo')}</div>
     <div class="kpis" id="cWkKpis"></div>
     <div class="slabel">مقارنة الأداء</div>
     <div class="grid g2"><div class="panel"><h3>عدد الأطفال لكل ميداني</h3><div id="cWkLoad"></div></div><div class="panel"><h3>الوارد في الفترة لأطفال كل ميداني ($)</h3><div id="cWkPaid"></div></div></div>
@@ -998,21 +998,14 @@ const ChildrenProject = (function(){
     };
     $('#cAlSearch').oninput=render;$('#cAlStreak').onchange=render;render();
   }
-  function applyPeriodToWk(){ const P=window.__period; if(!P) return; const y=new Date().getFullYear(), cur=DB.currentMonthIndex||0;
-    const idx=(d,dflt)=>{ if(!d) return dflt; const yy=+d.slice(0,4), mm=+d.slice(5,7)-1; if(yy<y) return 0; if(yy>y) return cur; return Math.max(0,Math.min(cur,mm)); };
-    wkFrom=idx(P.from,0); wkTo=idx(P.to,cur); }
-  window.__wkSync=()=>{ applyPeriodToWk(); if(lastWkA&&document.getElementById('cWkTable')) buildWorkers(lastWkA); };
+  window.__wkSync=()=>{ if(lastWkA&&document.getElementById('cWkTable')) buildWorkers(lastWkA); };
   function buildWorkers(a){
-    lastWkA=a; if(window.__period&&(window.__period.from||window.__period.to)) applyPeriodToWk(); const cur=DB.currentMonthIndex||0; const [wf,wt]=wkRange();
-    const fo=$('#cWkFrom'), to=$('#cWkTo');
-    if(fo&&!fo.options.length){ const opts=MONTHS.slice(0,cur+1).map((m,i)=>`<option value="${i}">${m}</option>`).join(''); fo.innerHTML=opts; to.innerHTML=opts;
-      const iso=(m,end)=>{const y=new Date().getFullYear(); return end?new Date(y,m+1,0).getFullYear()+'-'+String(m+1).padStart(2,'0')+'-'+String(new Date(y,m+1,0).getDate()).padStart(2,'0'):y+'-'+String(m+1).padStart(2,'0')+'-01';};
-      const ch=()=>{wkFrom=+fo.value; wkTo=+to.value; const [a0,b0]=wkRange(); if(window.__setPeriod) window.__setPeriod(iso(a0,false),iso(b0,true)); else buildWorkers(lastWkA);}; fo.onchange=to.onchange=ch;
-      $('#cWkM0').onclick=()=>{fo.value=to.value=String(cur); ch();}; $('#cWkAll').onclick=()=>{ if(window.__setPeriod) window.__setPeriod('',''); else {wkFrom=0; wkTo=cur; buildWorkers(lastWkA);} }; }
-    if(fo){ fo.value=String(wf); to.value=String(wt); }
+    lastWkA=a; const P=wkPer(); const fo=$('#cWkFrom'), to=$('#cWkTo');
+    if(fo){ fo.value=P.from||''; to.value=P.to||''; if(!fo.__b){ fo.__b=1; const ch=()=>{ if(window.__setPeriod) window.__setPeriod(fo.value,to.value); }; fo.onchange=to.onchange=ch; } }
+    const perLbl=(P.from||P.to)?((P.from||'البداية')+' ← '+(P.to||'اليوم')):'كل الفترة';
     const W=workerStats();const real=W.filter(w=>!w.none);const none=W.find(w=>w.none);
     const sum=k=>W.reduce((x,w)=>x+w[k],0);
-    $('#cWkKpis').innerHTML=kpi('brand','users',real.length,'عدد الميدانيين',none?none.kids+' طفل بلا ميداني مسجّل':'')+kpi('ok','heart',sum('spons'),'مكفولون على المنصة','من '+a.total+' طفل')+kpi('gold','check',sum('gotNow'),'وصلتهم دفعة في الفترة',MONTHS[wf]===MONTHS[wt]?MONTHS[wf]:MONTHS[wf]+' – '+MONTHS[wt])+kpi('ok','wallet',Math.round(sum('usd')),'الوارد في الفترة ($)','تبرعات خارجية فعلية');
+    $('#cWkKpis').innerHTML=kpi('brand','users',real.length,'عدد الميدانيين',none?none.kids+' طفل بلا ميداني مسجّل':'')+kpi('ok','heart',sum('spons'),'مكفولون على المنصة','من '+a.total+' طفل')+kpi('gold','check',sum('gotNow'),'وصلتهم دفعة في الفترة',perLbl)+kpi('ok','wallet',Math.round(sum('usd')),'الوارد في الفترة ($)','تبرعات خارجية فعلية');
     countUp($('#cWkKpis'));
     $('#cWkLoad').innerHTML=hbars(W.map(w=>({label:w.name,value:w.kids})));
     $('#cWkPaid').innerHTML=hbars(W.map(w=>({label:w.name,value:Math.round(w.usd)})),{color:cssv('--gold')});
@@ -1527,6 +1520,7 @@ const OrphansSchoolProject = (function(){
     DB.internalIn=j.internalIn||[];
     DB.year=(new Date(j.generated||Date.now())).getFullYear()||new Date().getFullYear();
     DB.snapAt=j.snapAt||''; DB.csvName=j.csvName||'';
+    if(j.csvName==='الطفولة_المكسورة') window.__donChildren=(j.donations||[]).map(d=>({box:String(d.box),date:String(d.date||'').slice(0,10),amount:parseMoney(d.amount)}));
     DB.donations=(j.donations||[]).map(d=>{
       const gross=parseMoney(d.amount);
       const net=d.netAmount!=null&&d.netAmount!==''?parseMoney(d.netAmount):gross;
@@ -1837,17 +1831,17 @@ const OrphansSchoolProject = (function(){
       countUp($('#oFinKpis'));
       /* أين تذهب التبرعات — ضمن الفترة المختارة */
       const flow=$('#oFinFlow');
-      if(flow){ const inRng=d=>{d=String(d||'').slice(0,10); if(!d) return true; return (!from||d>=from)&&(!to||d<=to);};
-        const intIn=(DB.internalIn||[]).filter(x=>inRng(x.date)).reduce((q,x)=>q+n0(x.amount),0);
-        const inc=total+intIn, outTot=Object.values(oc).reduce((q,v)=>q+v,0); const pct=v=>inc?(v/inc*100).toFixed(1)+'%':'—';
-        const rowsF=Object.entries(oc).sort((x,y)=>y[1]-x[1]);
-        flow.innerHTML=(outList.length||total)?`<div class="slabel">أين تذهب التبرعات؟</div><div class="panel"><div class="tw"><table class="t"><thead><tr><th>البند</th><th>المبلغ ($)</th><th>من الوارد</th></tr></thead><tbody>
-          <tr><td>تبرعات خارجية (مجمل)</td><td class="num">${usd(total)}</td><td class="num">${pct(total)}</td></tr>
-          ${intIn?`<tr><td>وارد داخلي</td><td class="num">${usd(intIn)}</td><td class="num">${pct(intIn)}</td></tr>`:''}
-          <tr><td><b>إجمالي الوارد</b></td><td class="num"><b>${usd(inc)}</b></td><td class="num">100%</td></tr>
+      if(flow){
+        const spend=oc['صرف خارجي']||0;
+        const rowsF=Object.entries(oc).filter(([k])=>k!=='صرف خارجي').sort((x,y)=>y[1]-x[1]);
+        const used=totalFee+rowsF.reduce((q,[,v])=>q+v,0), left=total-used; const pct=v=>total?(v/total*100).toFixed(1)+'%':'—';
+        flow.innerHTML=(total||outList.length)?`<div class="slabel">كيف تم التصرف بالتبرعات الواردة؟</div><div class="panel"><div class="tw"><table class="t"><thead><tr><th>البند</th><th>المبلغ ($)</th><th>من الوارد</th></tr></thead><tbody>
+          <tr><td><b>التبرعات الواردة (مجمل)</b></td><td class="num"><b>${usd(total)}</b></td><td class="num">100%</td></tr>
+          <tr><td>${FEE_LABEL}</td><td class="num">${usd(totalFee)}</td><td class="num">${pct(totalFee)}</td></tr>
           ${rowsF.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
-          <tr><td><b>إجمالي الصادر</b></td><td class="num"><b>${usd(outTot)}</b></td><td class="num">${pct(outTot)}</td></tr>
-          </tbody></table></div></div>`:''; }
+          <tr><td><b>المتبقي من الوارد</b></td><td class="num"><b>${usd(left)}</b></td><td class="num"><b>${pct(left)}</b></td></tr>
+          </tbody></table></div>
+          ${spend?`<p style="color:var(--text2);font-size:.85rem;margin:10px 0 0">صُرف للمستفيدين خلال الفترة <b>${usd(spend)}</b> من أرصدة صناديقهم (قد يشمل تبرعات من أشهر سابقة) — لذلك لا يُقارن بوارد الفترة.</p>`:''}</div>`:''; }
       /* مقارنة الأشهر */
       const allList=DB.donations.filter(d=>{ if(city&&studentCity[String(d.box)]!==city)return false; if(q&&!`${d.name} ${d.box} ${d.donorName}`.toLowerCase().includes(q))return false; return true; });
       const byM={},cntM={}; allList.forEach(d=>{const m=String(d.date||'').slice(0,7); if(m.length===7){byM[m]=(byM[m]||0)+donationGross_(d); cntM[m]=(cntM[m]||0)+1;}});
@@ -1908,6 +1902,7 @@ const OrphansSchoolProject = (function(){
       <select id="oStGrade"><option value="">كل الصفوف</option></select>
       <select id="oStSponsor"><option value="">كل الحالات</option><option value="yes">مكفول</option><option value="no">غير مكفول</option></select>
       <select id="oStActive"><option value="">كل النشاط</option><option value="yes">نشط</option><option value="no">غير نشط</option></select>
+      <select id="oStMonth" title="اختر شهرًا لعرض المستفيدين فيه"><option value="">كل الأشهر</option></select>
       <select id="oStOrphan"><option value="">يتيم وغير يتيم</option><option value="yes">أيتام</option><option value="no">غير أيتام</option></select>
       <select id="oStPay"><option value="">كل التبرعات</option><option value="yes">لديه تبرعات</option><option value="no">بدون تبرعات</option></select>
       <select id="oStDisp"><option value="">نازح/مقيم (الكل)</option><option value="نازح">نازح</option><option value="مقيم">مقيم</option></select>
@@ -2177,21 +2172,30 @@ const OrphansSchoolProject = (function(){
   }
   function initFilters(){
     refillStudentFilterOptions_();
+    const mo_=$('#oStMonth'); if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
     ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
   }
+  let paidMapKey_='', paidMap_={};
+  function periodPaid_(){ const k=(ovFrom||'')+'|'+(ovTo||'')+'|'+DB.donations.length; if(k===paidMapKey_) return paidMap_; paidMapKey_=k; paidMap_={};
+    DB.donations.forEach(d=>{const day=String(d.date||'').slice(0,10); if(ovFrom&&day<ovFrom) return; if(ovTo&&day>ovTo) return; const b=String(d.box); const o=paidMap_[b]||(paidMap_[b]={n:0,g:0,net:0}); o.n++; o.g+=donationGross_(d); o.net+=donationNet_(d);}); return paidMap_; }
+  function fillMonthSelect_(){ const el=$('#oStMonth'); if(!el) return; if(el.options.length<2){ const ms=[...new Set(DB.donations.map(d=>String(d.date||'').slice(0,7)).filter(x=>/^\d{4}-\d\d$/.test(x)))].sort().reverse(); el.innerHTML='<option value="">كل الأشهر</option>'+ms.map(m=>`<option value="${m}">${MONTHS[+m.slice(5,7)-1]} ${m.slice(0,4)}</option>`).join(''); }
+    let cur=''; if(ovFrom&&ovTo&&ovFrom.slice(0,7)===ovTo.slice(0,7)&&ovFrom.slice(8,10)==='01'){ const y=+ovFrom.slice(0,4), m=+ovFrom.slice(5,7); if(ovTo.slice(8,10)===String(new Date(y,m,0).getDate()).padStart(2,'0')) cur=ovFrom.slice(0,7); } el.value=cur; }
   function filterStudents(){
     const q=($('#oStSearch').value||'').trim().toLowerCase(),g=$('#oStGender').value,city=$('#oStCity').value,grade=$('#oStGrade').value,sp=$('#oStSponsor').value,act=$('#oStActive')?$('#oStActive').value:'',pay=$('#oStPay')?$('#oStPay').value:'',disp=$('#oStDisp').value,health=$('#oStHealth').value;
     return scopedStudents_().filter(s=>{if(!genderMatch(s,g))return false;if(city&&s.city!==city)return false;if(grade&&s.grade!==grade)return false;
       {const orp=$('#oStOrphan')?$('#oStOrphan').value:''; if(orp==='yes'&&s.isOrphan!==true)return false; if(orp==='no'&&s.isOrphan===true)return false;}
       if(sp==='yes'&&!isSponsored(s))return false;if(sp==='no'&&isSponsored(s))return false;
       if(!activeMatch(s,act))return false;
-      if(pay==='yes'&&n0(s.donationsCount)<=0)return false;if(pay==='no'&&n0(s.donationsCount)>0)return false;
+      {const hasP=(ovFrom||ovTo)?!!periodPaid_()[String(s.box)]:n0(s.donationsCount)>0; if(pay==='yes'&&!hasP)return false; if(pay==='no'&&hasP)return false;}
       if(disp&&String(s.displaced||'').trim()!==disp)return false;
       if(health&&s.healthStatus!==health)return false;
       if(q&&!`${s.name} ${s.box} ${s.city}`.toLowerCase().includes(q))return false;return true;});
   }
   function renderCards(){
-    const list=filterStudents();$('#oStCount').textContent=list.length+' طالب';
+    fillMonthSelect_(); const hasPer=!!(ovFrom||ovTo); const PM=hasPer?periodPaid_():{};
+    const pe=$('#oStPay'); if(pe){ const o=pe.options; if(o.length>=3){ o[0].textContent=hasPer?'كل الطلاب':'كل التبرعات'; o[1].textContent=hasPer?'وصلتهم دفعة في الفترة':'لديه تبرعات'; o[2].textContent=hasPer?'لم تصلهم دفعة في الفترة':'بدون تبرعات'; } }
+    const list=filterStudents(); if(hasPer) list.sort((a,b)=>((PM[String(b.box)]||{}).g||0)-((PM[String(a.box)]||{}).g||0));
+    $('#oStCount').textContent=list.length+' طالب'+(hasPer?' · وصلهم '+usd(list.reduce((q,s)=>q+((PM[String(s.box)]||{}).g||0),0)):'');
     const pages=Math.max(1,Math.ceil(list.length/12));if(oPage>pages)oPage=1;
     const slice=list.slice((oPage-1)*12,oPage*12),grid=$('#oStGrid');
     if(!slice.length){grid.innerHTML=`<div style="grid-column:1/-1">${emptyState('search','لا نتائج','غيّر البحث.')}</div>`;$('#oStPager').innerHTML='';return;}
@@ -2206,7 +2210,7 @@ const OrphansSchoolProject = (function(){
         <div class="bd"><div class="rw"><span>الجنس/العمر</span><b>${esc(s.gender||'غير محدد')} · ${esc(s.age??'—')}</b></div>
           ${s.grade?`<div class="rw"><span>الصف / السنة</span><b>${esc(s.grade)}</b></div>`:''}
           ${s.displaced?`<div class="rw"><span>نازح/مقيم</span><b>${esc(s.displaced)}</b></div>`:''}
-          <div class="rw"><span>تبرعات · وارد الصندوق</span><b>${paid} · ${usd(s.totalIn)}</b></div>
+          ${hasPer?`<div class="rw"><span>وصل في الفترة</span><b>${(PM[String(s.box)]||{}).n||0} · ${usd((PM[String(s.box)]||{}).g||0)}</b></div>`:`<div class="rw"><span>تبرعات · وارد الصندوق</span><b>${paid} · ${usd(s.totalIn)}</b></div>`}
           <div class="rw"><span>الرصيد الحالي</span><b>${usd(s.remainingBalance)}</b></div>
           <div class="strip">${strip}</div>
           <div class="ft">${sc}${ac}<span class="dt num">#${esc(s.box)}</span></div></div></div>`;}).join('');
@@ -2808,7 +2812,7 @@ const UnifiedAdapter = (function(){
 
   const Children=make({legacy:ChildrenProject,adapt:adaptChildren,patchNouns:true,
     keep:[{id:'workers',from:'workers',label:'الميدانيون',icon:'users'}],
-    hideFilters:['oStDisp','oStPay'],
+    hideFilters:['oStDisp'],
     financeNote:'كل الأرقام من المنصة مباشرة: كل تبرع خارجي بتاريخه ومتبرعه ورسوم الدفع عليه، وكل حركة صادرة من صناديق الأطفال، وحالة الكفالة والرصيد من لقطة المنصة اليومية.'});
   const University=make({legacy:StudentsProject,adapt:adaptUniversity,patchNouns:false,
     keep:[{id:'academic',from:'academic',label:'التحليل الأكاديمي',icon:'cap'}],
