@@ -2622,36 +2622,54 @@ const EduCampaigns = (function(){
   const pctTone=p=>p>=75?'ok':p>=25?'warn':'bad';
   const snapNote=()=>`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx"><b>${ic('check')} تحديث آلي كل 3 ساعات من موقع ملهم — آخر تحديث ${esc(DB.snap||'—')}</b><p>الهدف والمحصّل ونسبة التحقيق وعدد التبرعات تُقرأ آليًا من موقع ملهم، وتُضاف أي حملة جديدة في «برنامج دعم التعليم» تلقائيًا. <b>المصروف والرصيد</b> غير منشورين على الموقع، فهما آخر قيمة من لوحة الإدارة بتاريخ ${esc(DB.adminAt||'—')}.${DB.notLive?` ${DB.notLive} حملات مخفية عن الموقع تبقى على آخر قيمة من لوحة الإدارة.`:''}</p></div></div>`;
 
+  /* تجميع حركات الصندوق للفترة المختارة، لكل حملة */
+  function ledgerAgg(){
+    const per={}, T={n:0,g:0,fee:0,net:0,adm:0,ops:0,oth:0,inn:0,out:0,nOut:0,camps:0};
+    DB.campaigns.forEach(c=>{
+      const F=DB.fundBy[String(c.id)]; if(!F) return;
+      const a={c,n:0,g:0,fee:0,net:0,adm:0,ops:0,oth:0,inn:0,out:0,nOut:0};
+      F.forEach(x=>{ if(!inR(x.date)) return; const k=kindOf(x.type);
+        if(k==='in'){a.n++;a.g+=x.amt;a.fee+=x.fee;a.net+=x.net;}
+        else if(k==='trfin'){a.inn+=x.amt;}
+        else if(k==='trf'){ if(/إدار/.test(x.desc)) a.adm+=x.amt; else if(/تشغيل/.test(x.desc)) a.ops+=x.amt; else a.oth+=x.amt; }
+        else if(k==='out'){a.out+=x.amt;a.nOut++;} });
+      if(a.n||a.inn||a.out||a.adm||a.ops||a.oth){ per[c.id]=a; T.camps++; ['n','g','fee','net','adm','ops','oth','inn','out','nOut'].forEach(f=>T[f]+=a[f]); }
+    });
+    return {per,T};
+  }
+  const lastFullMonth=()=>{ const now=new Date(), cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'); const m=(DB.months||[]).filter(x=>x<cur)[0]||(DB.months||[])[0]||''; if(!m) return ['','']; const y=+m.slice(0,4), mo=+m.slice(5,7); const last=new Date(y,mo,0).getDate(); return [m+'-01', m+'-'+String(last).padStart(2,'0')]; };
+  function periodBar(pfx){ return `<div class="toolbar" style="margin-bottom:12px"><label style="display:flex;align-items:center;gap:6px">من <input type="date" id="${pfx}From"></label><label style="display:flex;align-items:center;gap:6px">إلى <input type="date" id="${pfx}To"></label>${periodChips(pfx+'From',pfx+'To')}</div>`; }
   function overview(){
     const C=DB.campaigns, A=C.filter(isAct);
     const sum=(L,f)=>L.reduce((a,c)=>a+f(c),0);
-    const aReq=sum(A,c=>c.required), aPaid=sum(A,c=>c.paid), aBal=sum(A,c=>n0(c.balance));
-    const aPct=aReq?Math.round(aPaid/aReq*100):0;
     const neg=A.filter(c=>c.balance!=null&&c.balance<0).sort((a,b)=>a.balance-b.balance);
-    const slow=[];
-    const flag=(c,t,txt)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span class="chip ${t}">${t==='bad'?'يحتاج قرارًا':'للمتابعة'}</span><div style="flex:1;font-size:.9rem;line-height:1.6"><b>${esc(c.name)}</b> — ${txt}</div></div>`;
-    const alerts=neg.map(c=>flag(c,'bad',`المصروف ${money(c.spent)} أكبر من المحصّل ${money(c.paid)} — الرصيد على المنصة ${money(c.balance)}.`)).join('')+
-      slow.map(c=>flag(c,'warn',`التقدّم ${c.pct}% فقط من هدف ${money(c.required)}.`)).join('');
-    const cards=A.sort((a,b)=>b.paid-a.paid).map(c=>{ const t=c.balance<0?'bad':pctTone(c.pct); return `<div style="border:0.5px solid var(--line);border-top:3px solid ${TONE[t]};border-radius:0 0 12px 12px;background:var(--surface-2);padding:14px;display:flex;flex-direction:column;gap:6px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="line-height:1.5">${esc(c.name)}</b><span style="color:var(--text3);font-size:.78rem;white-space:nowrap">#${esc(c.id)}</span></div>
-      ${bar(c.pct,t)}
-      <div style="display:flex;justify-content:space-between;font-size:.86rem"><span class="num"><b>${c.pct}%</b> من ${money(c.required)}</span><span class="num">${c.donationsCount} تبرع</span></div>
-      <div style="font-size:.84rem;color:var(--text2)">محصّل <b class="num">${money(c.paid)}</b> · رصيد ${c.balance<0?`<b style="color:var(--bad)">${money(c.balance)} (عجز)</b>`:`<b class="num">${money(c.balance)}</b>`}</div></div>`; }).join('');
+    const flag=(c,t,txt)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span class="chip ${t}">يحتاج قرارًا</span><div style="flex:1;font-size:.9rem;line-height:1.6"><b>${esc(c.name)}</b> — ${txt}</div></div>`;
+    const alerts=neg.map(c=>flag(c,'bad',`الرصيد ${money(c.balance)} (المصروف ${money(c.spent)} أكبر من المحصّل ${money(c.paid)})`)).join('');
     return `<section class="page active" data-page="overview">
-      <div class="phead"><div><div class="eb">برنامج دعم التعليم</div><h1>حملات التعليم</h1></div><div class="meta">${A.length} نشطة · ${C.length-A.length} مكتملة</div></div>
-      ${snapNote()}
-      <div class="kpis">
-        ${kpi('brand','building',A.length,'حملات نشطة',`من أصل ${C.length} حملة للبرنامج`)}
-        ${kpi('ok','wallet',Math.round(aPaid),'المحصّل في الحملات النشطة ($)',`من هدف ${money(aReq)}`)}
-        ${kpi('gold','percent',aPct,'نسبة تحقيق الهدف (النشطة)','إجمالي المحصّل ÷ إجمالي الهدف')}
-        ${kpi('gold','wallet',Math.round(sum(A,c=>n0(c.spent))),'المصروف من الحملات النشطة ($)','من لوحة الإدارة حتى '+(DB.adminAt||'—'))}
-        ${kpi(aBal<0?'bad':'warn','calc',Math.round(aBal),'الرصيد في الحملات النشطة ($)','من لوحة الإدارة حتى '+(DB.adminAt||'—'))}
-      </div>
-      <div class="slabel">ما يحتاج انتباهك <span class="hint">${neg.length+slow.length} ملاحظة</span></div>
-      <div class="panel">${alerts||'<div style="color:var(--text3);padding:6px 0">لا ملاحظات على الحملات النشطة.</div>'}</div>
-      <div class="slabel">الحملات النشطة <span class="hint">الشريط أعلى كل بطاقة: أخضر تقدّم جيد · برتقالي متوسط · أحمر ضعيف أو عجز</span></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">${cards}</div>
+      <div class="phead"><div><div class="eb">برنامج دعم التعليم</div><h1>حملات التعليم</h1></div><div class="meta" id="ecOvMeta">${A.length} نشطة · ${C.length-A.length} مكتملة</div></div>
+      ${periodBar('ecOv')}
+      <div class="kpis" id="ecOvKpis"></div>
+      <div class="slabel">الحملات الأنشط في الفترة <span class="hint">اضغط حملة لرؤية حركاتها</span></div>
+      <div class="tw"><table class="t"><thead><tr><th>الحملة</th><th>تبرع وارد ($)</th><th>عدد التبرعات</th><th>منقولة (واردة) ($)</th><th>صرف تبرع ($)</th></tr></thead><tbody id="ecOvBody"></tbody></table></div>
+      ${neg.length?`<div class="slabel">حملات نشطة برصيد سالب <span class="hint">من لوحة الإدارة حتى ${esc(DB.adminAt||'—')}</span></div><div class="panel">${alerts}</div>`:''}
     </section>`;
+  }
+  function drawOverview(){
+    const {per,T}=ledgerAgg(); const box=$('#ecOvKpis'); if(!box) return;
+    const none=!T.camps;
+    box.innerHTML=none?`<div class="panel" style="grid-column:1/-1;color:var(--text3)">لا حركات في هذه الفترة.</div>`:
+      kpi('ok','wallet',Math.round(T.g),'تبرع وارد ($)',T.n+' تبرعًا في '+Object.values(per).filter(a=>a.n).length+' حملة')+
+      kpi('gold','calc',Math.round(T.fee),'رسوم بوابات الدفع ($)')+
+      kpi('warn','calc',Math.round(T.adm),'حسم إداري ($)')+
+      kpi('warn','calc',Math.round(T.ops),'حسم تشغيلي ($)')+
+      (T.oth>0.5?kpi('warn','calc',Math.round(T.oth),'منقولة (صادرة) أخرى ($)'):'')+
+      kpi('brand','calc',Math.round(T.inn),'منقولة (واردة) ($)','نقل من صناديق أخرى إلى حملات')+
+      kpi('bad','wallet',Math.round(T.out),'صرف تبرع ($)',T.nOut+' حركة');
+    const rows=Object.values(per).sort((a,b)=>(b.g+b.inn+b.out)-(a.g+a.inn+a.out)).slice(0,12);
+    $('#ecOvBody').innerHTML=rows.map(a=>`<tr data-cid="${esc(a.c.id)}" style="cursor:pointer"><td><b>${esc(a.c.name)}</b> <span style="color:var(--text3)">#${esc(a.c.id)}</span></td><td class="num">${a.n?money(a.g):'—'}</td><td class="num">${a.n||'—'}</td><td class="num">${a.inn?money(a.inn):'—'}</td><td class="num">${a.out?money(a.out):'—'}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">لا حركات</td></tr>';
+    $('#ecOvBody').querySelectorAll('tr[data-cid]').forEach(tr=>tr.onclick=()=>{ try{Platform.goPage('list');}catch(_){} showDetail(tr.dataset.cid); });
+    const m=$('#ecOvMeta'); if(m) m.textContent=(fFrom||fTo?rangeLbl()+' · ':'')+Object.keys(DB.fundBy).length+' حملة لها بيانات صندوق من الورشة';
+    try{countUp(box);}catch(_){}
   }
 
   function listPage(){
@@ -2704,37 +2722,55 @@ const EduCampaigns = (function(){
   }
 
   function analysisPage(){
-    const C=DB.campaigns; const g={}; C.forEach(c=>{const k=catOf(c.name); const o=g[k]=g[k]||{n:0,paid:0,bal:0,act:0}; o.n++; o.paid+=c.paid; o.bal+=c.balance; if(isAct(c)) o.act++;});
-    const tot=C.reduce((a,c)=>a+c.paid,0)||1; const rows=Object.entries(g).sort((a,b)=>b[1].paid-a[1].paid);
-    const s={}; C.forEach(c=>{const k=school(c.name); if(!k) return; const o=s[k]=s[k]||{n:0,paid:0,bal:0,act:0}; o.n++; o.paid+=c.paid; o.bal+=c.balance; if(isAct(c)) o.act++;});
-    const srows=Object.entries(s).sort((a,b)=>b[1].paid-a[1].paid);
-    const top=[...C].sort((a,b)=>b.paid-a.paid).slice(0,10); const mx=top[0]?top[0].paid:1;
     return `<section class="page" data-page="analysis">
       <div class="phead"><div><div class="eb">قراءة أعمق</div><h1>تحليل الحملات</h1></div></div>
-      <div class="slabel">أكبر الحملات صرفًا</div>
-      <div class="panel"><div class="tw"><table class="t"><thead><tr><th>الحملة</th><th>الحالة</th><th>المحصّل ($)</th><th>المصروف ($)</th><th>الرصيد ($)</th></tr></thead><tbody>${[...C].sort((a,b)=>b.spent-a.spent).slice(0,10).map(c=>`<tr><td><b>${esc(c.name)}</b> <span style="color:var(--text3)">#${esc(c.id)}</span></td><td>${esc(c.status)}</td><td class="num">${money(c.paid)}</td><td class="num">${money(c.spent)}</td><td class="num" style="color:${c.balance<0?'var(--bad)':'inherit'}">${money(c.balance)}</td></tr>`).join('')}</tbody></table></div></div>
-      <div class="slabel">أعلى 10 حملات تحصيلًا (كل الأوقات)</div>
-      <div class="panel">${top.map(c=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><div style="width:42%;font-size:.86rem">${esc(c.name)}</div><div style="flex:1">${bar(c.paid/mx*100,'ok')}</div><b class="num" style="min-width:90px;text-align:end">${money(c.paid)}</b></div>`).join('')}</div>
+      ${periodBar('ecAn')}
+      <div class="slabel">التبرعات الواردة حسب نوع الحملة</div>
+      <div class="panel" id="ecAnCat"></div>
+      <div class="slabel">أعلى الحملات تبرعًا في الفترة</div>
+      <div class="panel" id="ecAnTop"></div>
     </section>`;
   }
+  function drawAnalysis(){
+    const {per,T}=ledgerAgg(); const cat={};
+    Object.values(per).forEach(a=>{ const k=catOf(a.c.name); const o=cat[k]=cat[k]||{n:0,g:0,out:0,camps:0}; o.n+=a.n; o.g+=a.g; o.out+=a.out; o.camps++; });
+    const rows=Object.entries(cat).sort((a,b)=>b[1].g-a[1].g); const tot=T.g||1;
+    const c1=$('#ecAnCat'); if(c1) c1.innerHTML=rows.length?`<div class="tw"><table class="t"><thead><tr><th>النوع</th><th>الحملات</th><th>تبرع وارد ($)</th><th>الحصة</th><th>عدد التبرعات</th><th>صرف تبرع ($)</th></tr></thead><tbody>${rows.map(([k,o])=>`<tr><td><b>${esc(k)}</b></td><td class="num">${o.camps}</td><td class="num">${money(o.g)}</td><td style="min-width:120px"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1">${bar(o.g/tot*100,'ok')}</div><b class="num" style="font-size:.8rem">${Math.round(o.g/tot*100)}%</b></div></td><td class="num">${o.n}</td><td class="num">${o.out?money(o.out):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div style="color:var(--text3)">لا حركات في هذه الفترة.</div>';
+    const top=Object.values(per).filter(a=>a.g>0).sort((a,b)=>b.g-a.g).slice(0,10), mx=top[0]?top[0].g:1;
+    const c2=$('#ecAnTop'); if(c2) c2.innerHTML=top.map(a=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><div style="width:42%;font-size:.86rem">${esc(a.c.name)}</div><div style="flex:1">${bar(a.g/mx*100,'ok')}</div><b class="num" style="min-width:90px;text-align:end">${money(a.g)}</b></div>`).join('')||'<div style="color:var(--text3)">لا تبرعات في هذه الفترة.</div>';
+  }
 
+  const PFX=['ecOv','ecAn','ec'];
+  function applyPeriod(f,t){
+    if(f&&t&&f>t){const x=f;f=t;t=x;}
+    fFrom=f||''; fTo=t||''; const was=fMonth; fMonth=(fFrom||fTo)?'r':'';
+    if(fMonth&&!was){sCol='mA';sDir=-1;} else if(!fMonth){sCol='id';sDir=-1;}
+    window.__period={from:fFrom,to:fTo};
+    PFX.forEach(p=>{ const a=$('#'+p+'From'), b=$('#'+p+'To'); if(a) a.value=fFrom; if(b) b.value=fTo; });
+    if($('#ecBody')) drawList(); drawOverview(); drawAnalysis();
+    if(window.__wkSync) try{window.__wkSync();}catch(_){}
+  }
   function render(host,perm){
     const aP=id=>!perm||!perm.pages||perm.pages.includes(id);
-    fStatus='all'; fQ=''; fMonth=''; fFrom=''; fTo=''; sCol='id'; sDir=-1;
+    fStatus='all'; fQ=''; sCol='id'; sDir=-1;
     host.innerHTML=(aP('overview')?overview():'')+(aP('list')?listPage():'')+(aP('analysis')?analysisPage():'');
+    const P=window.__period; let f0,t0;
+    if(P&&(P.from||P.to)){ f0=P.from; t0=P.to; } else { [f0,t0]=lastFullMonth(); }
+    fFrom=f0||''; fTo=t0||''; fMonth=(fFrom||fTo)?'r':''; if(fMonth){sCol='mA';sDir=-1;}
+    PFX.forEach(p=>{ const a=$('#'+p+'From'), b=$('#'+p+'To'); if(a){ a.value=fFrom; a.onchange=()=>applyPeriod(a.value,b.value); } if(b){ b.value=fTo; b.onchange=()=>applyPeriod(a.value,b.value); } });
+    $('#ecClr')&&($('#ecClr').onclick=()=>applyPeriod('',''));
     if(aP('list')){
       drawList();
       $('#ecSearch').oninput=e=>{fQ=e.target.value.trim().toLowerCase(); drawList();};
       $('#ecStatus').onchange=e=>{fStatus=e.target.value; drawList();};
-      const upd=()=>{fFrom=$('#ecFrom').value; fTo=$('#ecTo').value; if(fFrom&&fTo&&fFrom>fTo){const t=fFrom;fFrom=fTo;fTo=t;$('#ecFrom').value=fFrom;$('#ecTo').value=fTo;} const was=fMonth; fMonth=(fFrom||fTo)?'r':''; if(fMonth&&!was){sCol='mA';sDir=-1;} else if(!fMonth){sCol='id';sDir=-1;} drawList();};
-      $('#ecFrom').onchange=upd; $('#ecTo').onchange=upd; $('#ecClr').onclick=()=>{$('#ecFrom').value='';$('#ecTo').value='';upd();};
       $('#ecCsv').onclick=()=>Platform.downloadCSV([['رقم','الحملة','الحالة',...(fMonth?['تبرع وارد — المبلغ','عدد التبرعات','الرسوم','الصافي','منقولة (واردة)','منقولة (صادرة)','صرف تبرع']:[]),'الهدف','المحصّل','نسبة التحقيق %','المصروف','الرصيد','التبرعات'],...filtered().map(c=>[c.id,c.name,c.status,...(fMonth?[c.mA,c.mN,c.mFee,c.mNet,c.mTrfIn,c.mTrf,c.mOut]:[]),c.required,c.paid,c.pct,c.spent,c.balance,c.donationsCount])],'حملات_التعليم'+(fMonth?'_'+(fFrom||'')+'_'+(fTo||''):''));
     }
+    if(aP('overview')) drawOverview(); if(aP('analysis')) drawAnalysis();
     try{ countUp(host); }catch(_){}
     setTimeout(()=>{ host.querySelectorAll('.v.num[data-c]').forEach(e=>{ if(n0(e.textContent.replace(/[^\d.-]/g,''))===0&&n0(e.dataset.c)!==0) e.textContent=fmt(n0(e.dataset.c)); }); },1800);
     return {pages:PAGES.filter(p=>aP(p.id)),alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,agg};
+  return {setData,render,PAGES,ELEMENTS,agg,setPeriod:applyPeriod};
 })();
 
 /* =====================================================================
