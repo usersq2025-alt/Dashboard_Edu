@@ -1844,16 +1844,19 @@ const OrphansSchoolProject = (function(){
       /* أين تذهب التبرعات — ضمن الفترة المختارة */
       const flow=$('#oFinFlow');
       if(flow){
-        const spend=oc['صرف خارجي']||0;
+        const spend=oc['صرف خارجي']||0; const spendRows=outList.filter(x=>x.category==='صرف خارجي'), spendN=spendRows.length, spendBoxes=new Set(spendRows.map(x=>String(x.box))).size;
         const rowsF=Object.entries(oc).filter(([k])=>k!=='صرف خارجي').sort((x,y)=>y[1]-x[1]);
         const used=totalFee+rowsF.reduce((q,[,v])=>q+v,0), left=total-used; const pct=v=>total?(v/total*100).toFixed(1)+'%':'—';
         flow.innerHTML=(total||outList.length)?`<div class="slabel">كيف تم التصرف بالتبرعات الواردة؟</div><div class="panel"><div class="tw"><table class="t"><thead><tr><th>البند</th><th>المبلغ ($)</th><th>من الوارد</th></tr></thead><tbody>
           <tr><td><b>التبرعات الواردة (مجمل)</b></td><td class="num"><b>${usd(total)}</b></td><td class="num">100%</td></tr>
           <tr><td>${FEE_LABEL}</td><td class="num">${usd(totalFee)}</td><td class="num">${pct(totalFee)}</td></tr>
           ${rowsF.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${usd(v)}</td><td class="num">${pct(v)}</td></tr>`).join('')}
-          <tr><td><b>المتبقي من الوارد</b></td><td class="num"><b>${usd(left)}</b></td><td class="num"><b>${pct(left)}</b></td></tr>
+          <tr><td><b>المتبقي من وارد الفترة</b></td><td class="num"><b>${usd(left)}</b></td><td class="num"><b>${pct(left)}</b></td></tr>
           </tbody></table></div>
-          ${spend?`<p style="color:var(--text2);font-size:.85rem;margin:10px 0 0"><b>صرف تبرع: ${usd(spend)}</b> — كما في الورشة (إخراج دفعة من صندوق سوريا): الكفالة / المساعدة النقدية الدورية الصادرة للمستفيدين من أرصدة صناديقهم. لا يُقارن بوارد الفترة لأنه يشمل رصيداً وصل في أشهر سابقة.</p>`:''}</div>`:''; }
+          ${spend?`<div class="slabel" style="margin-top:16px">مصاريف الفترة — صرف تبرع</div><div class="tw"><table class="t"><thead><tr><th>البند</th><th>عدد الدفعات</th><th>المستفيدون</th><th>المبلغ ($)</th></tr></thead><tbody>
+            <tr><td><b>صرف تبرع</b> <span style="color:var(--text2);font-size:.82rem">(كفالة / مساعدة نقدية دورية — إخراج دفعة من صندوق سوريا)</span></td><td class="num">${spendN}</td><td class="num">${spendBoxes}</td><td class="num"><b>${usd(spend)}</b></td></tr>
+            <tr><td>منه: غطّاه وارد الفترة المتبقي</td><td></td><td></td><td class="num">${usd(Math.min(spend,Math.max(left,0)))}</td></tr>
+            <tr><td>منه: سُحب من رصيد صناديق سابق</td><td></td><td></td><td class="num">${usd(Math.max(0,spend-Math.max(left,0)))}</td></tr></tbody></table></div>`:''}</div>`:''; }
       /* مقارنة الأشهر */
       const allList=DB.donations.filter(d=>{ if(city&&studentCity[String(d.box)]!==city)return false; if(q&&!`${d.name} ${d.box} ${d.donorName}`.toLowerCase().includes(q))return false; return true; });
       const byM={},cntM={}; allList.forEach(d=>{const m=String(d.date||'').slice(0,7); if(m.length===7){byM[m]=(byM[m]||0)+donationGross_(d); cntM[m]=(cntM[m]||0)+1;}});
