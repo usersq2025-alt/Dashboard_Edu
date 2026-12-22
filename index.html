@@ -781,9 +781,9 @@ function svgDonut(segs,opts={}){
 function legend(items){return `<div class="chart-legend">${items.map(it=>`<span><i style="background:${it.color}"></i>${esc(it.label)}</span>`).join('')}</div>`;}
 
 /* ---------- KPI ---------- */
-function kpi(tone,icon,val,lbl,sub,pill){
+function kpi(tone,icon,val,lbl,sub,pill,go){
   const p=pill?`<span class="pg ${pill.dir}">${pill.txt}</span>`:'';
-  return `<div class="kpi b-${tone}"><div class="tp"><div class="ic">${ic(icon)}</div>${p}</div>
+  return `<div class="kpi b-${tone}"${go?` data-go="${go}" style="cursor:pointer" title="اضغط لعرض القائمة"`:''}><div class="tp"><div class="ic">${ic(icon)}</div>${p}</div>
     <div class="v num" data-c="${val}">0</div><div class="l">${lbl}</div>${sub?`<div class="s">${sub}</div>`:''}</div>`;
 }
 function countUp(scope){
@@ -1952,29 +1952,32 @@ const OrphansSchoolProject = (function(){
         banner.innerHTML=`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand)"><div class="tx">
           <b>${ic('users')} عرض إجمالي الطلاب</b><p>يشمل النشط وغير النشط. مخطط «حالة حساب المستفيد» يظهر هنا فقط لأنه يصبح ذا معنى.${lowActive_?` <b style="color:var(--warn)">المنصة تصنّف ${DB.students.filter(isActiveStudent).length} فقط من ${DB.students.length} كنشطين.</b>`:''}${(()=>{const E=[['الجنس',s=>s.gender],['الصف',s=>s.grade],['الحالة الصحية',s=>s.healthStatus],['نازح/مقيم',s=>s.displaced],['المدينة',s=>s.city]].filter(([_,f])=>!DB.students.some(s=>String(f(s)||'').trim())).map(x=>x[0]);return E.length?` حقول غير مسجّلة لهذا المشروع في المصدر: ${E.join('، ')} — لذلك لا تظهر مخططاتها.`:'';})()}</p></div></div>`;
       }else{ banner.innerHTML=''; }
+      banner.innerHTML='';
     }
 
     const al=$('#oOvAlert');
     if(al)al.innerHTML=(mode!=='historical'&&a.unsponsored>0)?`<div class="alertbar"><div class="big num">${a.unsponsored}</div>
       <div class="tx"><b>طلاب غير مكفولين يحتاجون متابعة</b><p>تغطية الكفالة ${cov}% — ${a.sponsored} مكفول من أصل ${a.total}.</p></div>
       <button class="btn pri" onclick="Platform.goPage('students')">${ic('chev')} عرض الطلاب</button></div>`:'';
+    if(al)al.innerHTML='';
 
     const K=[];
     if(aK('total'))K.push(kpi('brand','child',a.total,mode==='historical'?(ovActiveOnly?'طلاب نشطون (كما في الورشة)':'إجمالي الطلاب'):'إجمالي الطلاب',mode==='historical'?'عددهم الحالي · الفترة تغيّر المبالغ والدفعات فقط':'مسجّلون'));
-    if(aK('males'))K.push(kpi('male','mars',a.males,'ذكور'));
-    if(aK('females'))K.push(kpi('female','venus',a.females,'إناث'));
-    if(aK('sponsored'))K.push(kpi('ok','heart',a.sponsored,'مكفولون',(mode==='historical'?'وصلتهم دفعة بالفترة · ':'')+'تغطية '+cov+'%'));
-    if(aK('unsponsored'))K.push(kpi('bad','clock',a.unsponsored,'غير مكفولين'));
+    if(aK('males'))K.push(kpi('male','mars',a.males,'ذكور',null,null,'g:ذكر'));
+    if(aK('females'))K.push(kpi('female','venus',a.females,'إناث',null,null,'g:أنثى'));
+    if(aK('sponsored'))K.push(kpi('ok','heart',a.sponsored,'مكفولون',(mode==='historical'?'وصلتهم دفعة بالفترة · ':'')+'تغطية '+cov+'%',null,'sp:yes'));
+    if(aK('unsponsored'))K.push(kpi('bad','clock',a.unsponsored,'غير مكفولين',null,null,'sp:no'));
     if(a.hasOrphan&&aK('total'))K.push(kpi('brand','heart',a.orphans,'أيتام','من '+a.total+' ضمن العرض'));
     /* في وضع النشطين فقط مخطط/KPI «نشط/غير نشط» بلا معنى — نعرضه فقط عند إجمالي الطلاب */
     if(mode!=='historical'&&!ovActiveOnly){
-      if(aK('active'))K.push(kpi('ok','check',a.active,'نشط على المنصة'));
-      if(aK('inactive'))K.push(kpi('warn','clock',a.inactive,'غير نشط'));
+      if(aK('active'))K.push(kpi('ok','check',a.active,'نشط على المنصة',null,null,'act:yes'));
+      if(aK('inactive'))K.push(kpi('warn','clock',a.inactive,'غير نشط',null,null,'act:no'));
     }else if(mode==='active-only'&&aK('total')){
       K.push(kpi('ok','check',a.total,'ضمن العرض','من أصل '+(a.allTotal||DB.students.length)+' مسجّل'));
     }
     if(a.hasProg&&aK('avgProgress'))K.push(kpi('gold','percent',a.avgProgress,'متوسط نسبة الإنجاز %'));
     $('#oOvKpis').innerHTML=K.join('');countUp($('#oOvKpis'));
+    $('#oOvKpis').onclick=e=>{const k=e.target.closest('[data-go]'); if(!k) return; const [t,v]=k.dataset.go.split(':'); const id={sp:'#oStSponsor',g:'#oStGender',act:'#oStActive'}[t]; Platform.goPage('students'); setTimeout(()=>{ ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStPay','#oStDisp','#oStHealth'].forEach(q=>{const el=$(q); if(el) el.value='';}); const el=$(id); if(el){el.value=v; el.dispatchEvent(new Event('change',{bubbles:true}));} },60); };
 
     const finLabel=$('#oOvFinLabel');
     const F=[];
