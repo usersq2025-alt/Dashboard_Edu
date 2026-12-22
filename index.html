@@ -2791,7 +2791,7 @@ const UnifiedAdapter = (function(){
     return {students,donations,outgoing:X.outgoing,internalIn:X.internalIn,generated:j.generated,snapAt:X.snapAt,csvName:'الجامعيون'};
   }
 
-  const NOUN=[[/الحالة الصحية/g,'الحالة النفسية'],[/لا بيانات صحية/g,'لا بيانات'],[/الصف الدراسي/g,'المرحلة / الصف'],[/بطاقات الطلاب/g,'بطاقات الأطفال'],[/إجمالي الطلاب/g,'إجمالي الأطفال'],[/الطلاب/g,'الأطفال'],[/طلاب/g,'أطفال'],
+  const NOUN=[[/كل تبرعات المدرسة/g,'كل تبرعات المشروع'],[/الحالة الصحية/g,'الحالة النفسية'],[/لا بيانات صحية/g,'لا بيانات'],[/الصف الدراسي/g,'المرحلة / الصف'],[/بطاقات الطلاب/g,'بطاقات الأطفال'],[/إجمالي الطلاب/g,'إجمالي الأطفال'],[/الطلاب/g,'الأطفال'],[/طلاب/g,'أطفال'],
     [/الطالب/g,'الطفل'],[/طالبًا/g,'طفلًا'],[/طالبا/g,'طفلا'],[/طالب/g,'طفل']];
   function patchNouns(root){
     const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n;
@@ -3344,6 +3344,177 @@ const EducationHub = (function(){
   return {setData,render,PAGES,ELEMENTS,refresh,sort,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({})};
 })();
 
+/* ============================================================
+   جولة المراجعة الإرشادية (حساب المراجعة): تضيء مكان الضغط، وتسأل «هل هذا الرقم صحيح؟»
+   وتحفظ الملاحظات في ورقة «ملاحظات المراجعة» ليراجعها فريق التطوير.
+   ============================================================ */
+const ReviewTour=(function(){
+  const REVIEWERS=['marwa'];
+  const PERIOD=['2026-11-01','2026-11-30'], PLABEL='تشرين الثاني 2026';
+  const SK='rv_state_v1';
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  let steps=[], idx=0, st={done:{}}, active=false, raf=0, curTarget=null, clickHandler=null, ui=null;
+  try{ st=JSON.parse(localStorage.getItem(SK)||'{"done":{}}'); }catch(_){ st={done:{}}; }
+  const save=()=>{ try{ localStorage.setItem(SK,JSON.stringify(st)); }catch(_){} };
+  const user=()=>String(window.__loginUser||'').trim();
+  const isReviewer=()=>REVIEWERS.includes(user().toLowerCase());
+  const W=ms=>new Promise(r=>setTimeout(r,ms));
+  const active_=()=>document.querySelector('#projectHost .page.active')||document;
+  const kpiBy=t=>()=>$$('#projectHost .page.active .kpi').find(k=>k.innerText.replace(/\s+/g,' ').includes(t));
+  const css=q=>()=>document.querySelector('#projectHost .page.active '+q);
+  const mobile=()=>window.innerWidth<=980;
+  const NAMES={children:'الطفولة المكسورة',students:'الجامعيون',school:'مدرسة ملهم (إدلب)',school_gaza:'مدرسة غزة',campaigns:'حملات التعليم'};
+
+  /* ---------- التنقّل ---------- */
+  async function waitFor(fn,ms=15000){ const t0=Date.now(); while(Date.now()-t0<ms){ try{ const r=fn(); if(r) return r; }catch(_){} await W(300);} return null; }
+  function setPeriod(){
+    if(window.__setPeriod) try{ window.__setPeriod(PERIOD[0],PERIOD[1]); }catch(_){}
+    const f=$('#ecFrom'), t=$('#ecTo'); if(f&&t){ f.value=PERIOD[0]; t.value=PERIOD[1]; f.dispatchEvent(new Event('change',{bubbles:true})); }
+  }
+  function curProject(){ return document.querySelector('.sb-proj.active')?.dataset.proj||''; }
+
+  /* ---------- الخطوات ---------- */
+  function buildSteps(){
+    const S=[];
+    S.push({id:'welcome',type:'info',title:'أهلاً بك في مراجعة اللوحة',text:`سنراجع معاً أرقام <b>${PLABEL}</b> مشروعاً مشروعاً. سأضيء لك المكان الذي تضغطين عليه، وأسألك عند كل رقم: هل هو صحيح؟ ولك أن تكتبي أي ملاحظة، وتصلنا مباشرة.`,install:true});
+    const mProj=['children','students','school','school_gaza'];
+    mProj.forEach(pid=>{
+      const nm=NAMES[pid];
+      S.push({id:pid+':open',type:'goProject',project:pid,title:'مشروع '+nm,text:'اضغطي على المشروع في القائمة لنفتحه. الفترة ستُضبط تلقائياً على '+PLABEL+'.'});
+      const ov=[['تبرعات مجملة','إجمالي التبرعات الواردة'],['رسوم بوابات','رسوم بوابات الدفع'],['عدد التبرعات','عدد التبرعات'],['عدد المتبرعين','عدد المتبرعين'],['وصلتهم دفعة','عدد المستفيدين الذين وصلتهم دفعة'],['كفالات بدأت','كفالات بدأت بالفترة'],['كفالات توقفت','كفالات توقفت بالفترة'],['نشطون ببيانات ناقصة','نشطون ببيانات ناقصة']];
+      ov.forEach(([k,lbl])=>S.push({id:pid+':ov:'+k,type:'check',project:pid,page:'overview',item:lbl,target:kpiBy(k),optional:true,question:'هل هذا الرقم صحيح لشهر تشرين الثاني؟'}));
+      S.push({id:pid+':finTab',type:'goPage',project:pid,page:'finance',title:'المتابعة المالية',text:'اضغطي على «المتابعة المالية».'});
+      [['حسم إداري','الحسم الإداري'],['حسم تشغيلي','الحسم التشغيلي'],['المتبقي بعد','المتبقي بعد الحسم الإداري والتشغيلي']].forEach(([k,lbl])=>S.push({id:pid+':fin:'+k,type:'check',project:pid,page:'finance',item:lbl,target:kpiBy(k),optional:true,question:'هل هذا المبلغ صحيح؟'}));
+      S.push({id:pid+':flow',type:'check',project:pid,page:'finance',item:'جدول «كيف تم التصرف بالتبرعات الواردة؟» وصرف التبرع',target:css('#oFinFlow'),optional:true,question:'هل توزيع المبلغ بين الرسوم والحسم والنقل والصرف صحيح وواضح؟'});
+      S.push({id:pid+':stTab',type:'goPage',project:pid,page:'students',title:'المستفيدون',text:'اضغطي على «المستفيدون».'});
+      S.push({id:pid+':students',type:'check',project:pid,page:'students',item:'عدد المستفيدين في الفترة',target:css('#oStCount'),optional:true,question:'هل هذا العدد (من وصلتهم دفعة في الفترة) صحيح؟'});
+    });
+    S.push({id:'campaigns:open',type:'goProject',project:'campaigns',title:'حملات التعليم',text:'اضغطي على «حملات التعليم». سنضبط الفترة على '+PLABEL+'.'});
+    S.push({id:'campaigns:listTab',type:'goPage',project:'campaigns',page:'list',title:'قائمة الحملات',text:'اضغطي على «الحملات».'});
+    [['965','الطفولة المكسورة 3'],['883','حملة 883 (غزة)'],['963','حملة 963'],['968','حملة 968']].forEach(([id,nm])=>S.push({id:'campaigns:row:'+id,type:'check',project:'campaigns',page:'list',item:'حملة '+id+' — '+nm,target:()=>$$('#projectHost .page.active tbody tr').find(r=>r.innerText.includes(id)),optional:true,question:'هل أرقام هذه الحملة لتشرين الثاني (وارد، منقول، مصروف) صحيحة؟'}));
+    S.push({id:'end',type:'info',title:'شكراً لك! 🌿',text:'تمت المراجعة. ملاحظاتك وصلتنا وسنعالجها ونخبرك. يمكنك فتح الجولة من جديد في أي وقت من زر «المراجعة».',last:true});
+    return S;
+  }
+
+  /* ---------- الواجهة ---------- */
+  function mount(){
+    if(ui) return;
+    const style=document.createElement('style'); style.textContent=`
+#rvSpot{position:fixed;z-index:99990;border-radius:14px;pointer-events:none;box-shadow:0 0 0 9999px rgba(8,20,16,.62),0 0 0 3px #fff,0 0 22px 8px rgba(255,214,10,.9);animation:rvGlow 1.3s ease-in-out infinite;transition:all .25s}
+@keyframes rvGlow{0%,100%{box-shadow:0 0 0 9999px rgba(8,20,16,.62),0 0 0 3px #fff,0 0 14px 4px rgba(255,214,10,.7)}50%{box-shadow:0 0 0 9999px rgba(8,20,16,.62),0 0 0 4px #ffd60a,0 0 30px 12px rgba(255,214,10,1)}}
+#rvHand{position:fixed;z-index:99991;font-size:34px;pointer-events:none;animation:rvTap 1s ease-in-out infinite;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+@keyframes rvTap{0%,100%{transform:translate(0,0)}50%{transform:translate(-6px,-10px)}}
+#rvCard{position:fixed;z-index:99999;inset-inline:10px;bottom:10px;max-width:520px;margin-inline:auto;background:#fff;color:#14231d;border-radius:18px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit;direction:rtl;max-height:62vh;overflow:auto}
+#rvCard h4{margin:0 0 4px;font-size:1.02rem} #rvCard p{margin:4px 0 8px;font-size:.92rem;line-height:1.6}
+#rvCard .val{background:#f1f7f4;border-radius:10px;padding:8px 10px;font-weight:700;margin:6px 0;font-size:.95rem}
+#rvCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} #rvCard button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+#rvCard .ok{background:#0f6b54;color:#fff}#rvCard .no{background:#b45309;color:#fff}#rvCard .gh{background:#eef1ef;color:#14231d}#rvCard .pri{background:#0f6b54;color:#fff}
+#rvCard textarea{width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #c8d4ce;border-radius:10px;padding:8px;font:inherit;min-height:64px}
+#rvCard .prog{font-size:.78rem;color:#5b6b64;margin-bottom:4px}
+#rvFab{position:fixed;z-index:9990;inset-inline-start:12px;bottom:76px;background:#0f6b54;color:#fff;border:0;border-radius:999px;padding:10px 14px;font:inherit;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}`;
+    document.head.appendChild(style);
+    ui={spot:document.createElement('div'),hand:document.createElement('div'),card:document.createElement('div')};
+    ui.spot.id='rvSpot'; ui.hand.id='rvHand'; ui.hand.textContent='👆'; ui.card.id='rvCard';
+    [ui.spot,ui.hand,ui.card].forEach(e=>{e.style.display='none'; document.body.appendChild(e);});
+  }
+  function fab(){
+    if($('#rvFab')) return; const b=document.createElement('button'); b.id='rvFab'; b.textContent='🔎 المراجعة'; b.onclick=()=>start(true); document.body.appendChild(b);
+  }
+  function track(){
+    cancelAnimationFrame(raf);
+    const loop=()=>{ if(!active) return; const el=curTarget&&curTarget(); if(el&&document.body.contains(el)){ const r=el.getBoundingClientRect(); const pad=6; Object.assign(ui.spot.style,{display:'block',left:(r.left-pad)+'px',top:(r.top-pad)+'px',width:(r.width+pad*2)+'px',height:(r.height+pad*2)+'px'}); ui.hand.style.display='block'; ui.hand.style.left=Math.max(4,Math.min(innerWidth-40,r.left+r.width/2-10))+'px'; ui.hand.style.top=Math.min(innerHeight-60,r.bottom+2)+'px'; } else { ui.spot.style.display='none'; ui.hand.style.display='none'; } raf=requestAnimationFrame(loop); };
+    loop();
+  }
+  function showCard(html){ ui.card.innerHTML=html; ui.card.style.display='block'; }
+  function hideAll(){ active=false; cancelAnimationFrame(raf); if(ui){ ui.spot.style.display=ui.hand.style.display=ui.card.style.display='none'; } if(clickHandler){ document.removeEventListener('click',clickHandler,true); clickHandler=null; } }
+  const prog=()=>`<div class="prog">خطوة ${idx+1} من ${steps.length}</div>`;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ---------- إرسال الملاحظة ---------- */
+  async function send(rec){
+    const pid=rec.project||'children'; const q=(()=>{try{return JSON.parse(localStorage.getItem('rv_queue')||'[]');}catch(_){return [];}})(); q.push(rec); localStorage.setItem('rv_queue',JSON.stringify(q)); flush();
+  }
+  async function flush(){
+    let q=[]; try{ q=JSON.parse(localStorage.getItem('rv_queue')||'[]'); }catch(_){}
+    const left=[]; for(const rec of q){ try{ const tok=Platform.tokenFor(rec.project)||Platform.tokenFor('children'); const base=Platform.apiBase(); const r=await fetch(base,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'reviewNote',token:tok},rec))}); const j=await r.json(); if(!j.ok) left.push(rec); }catch(_){ left.push(rec); } }
+    try{ localStorage.setItem('rv_queue',JSON.stringify(left)); }catch(_){}
+  }
+
+  /* ---------- تشغيل خطوة ---------- */
+  async function run(i){
+    idx=i; const s=steps[i]; if(!s){ finish(); return; }
+    active=true; track(); curTarget=null; if(clickHandler){ document.removeEventListener('click',clickHandler,true); clickHandler=null; }
+    ui.spot.style.display=ui.hand.style.display='none';
+    if(s.type==='info') return info(s);
+    if(s.type==='goProject') return goProject(s);
+    if(s.type==='goPage') return goPage(s);
+    return check(s);
+  }
+  function info(s){
+    const inst=s.install?`<div class="row"><button class="gh" id="rvInst">📲 تثبيت على الشاشة الرئيسية</button><button class="gh" id="rvNot">🔔 تفعيل الإشعارات</button></div>`:'';
+    showCard(`${prog()}<h4>${s.title}</h4><p>${s.text}</p>${inst}<div class="row"><button class="pri" id="rvNext">${s.last?'إنهاء':'ابدئي'}</button></div>`);
+    $('#rvNext').onclick=()=>{ if(s.last) finish(); else run(idx+1); };
+    if($('#rvInst')) $('#rvInst').onclick=()=>{ window.__pwaInstall&&window.__pwaInstall(); };
+    if($('#rvNot')) $('#rvNot').onclick=async()=>{ try{ const p=await Notification.requestPermission(); $('#rvNot').textContent=p==='granted'?'✅ الإشعارات مفعّلة':'🔕 لم تُفعَّل'; }catch(_){} };
+  }
+  function clickStep(s,targetFn,after){
+    curTarget=targetFn; showCard(`${prog()}<h4>${s.title}</h4><p>${s.text}</p><div class="row"><button class="gh" id="rvDo">افتحيه لي</button><button class="gh" id="rvSkip">تخطّي</button></div>`);
+    const go=async()=>{ if(clickHandler){ document.removeEventListener('click',clickHandler,true); clickHandler=null; } await after(); run(idx+1); };
+    clickHandler=e=>{ const el=targetFn(); if(el&&el.contains(e.target)){ setTimeout(go,50); } };
+    document.addEventListener('click',clickHandler,true);
+    $('#rvDo').onclick=()=>{ const el=targetFn(); if(el) el.click(); else go(); };
+    $('#rvSkip').onclick=()=>run(idx+1);
+  }
+  async function goProject(s){
+    const pid=s.project;
+    const target=()=>{ const open=$('#sidebar')?.classList.contains('open'); if(mobile()&&!open) return $('#menuBtn'); return document.querySelector('.sb-proj[data-proj="'+pid+'"]'); };
+    const after=async()=>{ await waitFor(()=>curProject()===pid&&($('#oOvKpis')||$('#ecFrom')||$('#projectHost .page.active')),20000); await W(900); setPeriod(); await W(1200); };
+    if(curProject()===pid){ await after(); return run(idx+1); }
+    curTarget=target; showCard(`${prog()}<h4>${s.title}</h4><p>${s.text}</p><div class="row"><button class="gh" id="rvDo">افتحيه لي</button><button class="gh" id="rvSkip">تخطّي</button></div>`);
+    const clickWatcher=e=>{ const t=document.querySelector('.sb-proj[data-proj="'+pid+'"]'); if(t&&t.contains(e.target)){ document.removeEventListener('click',clickWatcher,true); clickHandler=null; (async()=>{ await after(); run(idx+1); })(); } };
+    clickHandler=clickWatcher; document.addEventListener('click',clickWatcher,true);
+    $('#rvDo').onclick=async()=>{ if(mobile()&&!$('#sidebar').classList.contains('open')) $('#menuBtn').click(); await W(300); const t=document.querySelector('.sb-proj[data-proj="'+pid+'"]'); if(t) t.click(); };
+    $('#rvSkip').onclick=()=>{ document.removeEventListener('click',clickWatcher,true); skipProject(pid); };
+  }
+  function skipProject(pid){ let j=idx+1; while(steps[j]&&steps[j].project===pid) j++; run(j); }
+  function goPage(s){
+    const target=()=>document.querySelector('#pageNav button[data-page="'+s.page+'"]');
+    if(!target()||document.querySelector('#projectHost .page.active')?.dataset.page===s.page){ return run(idx+1); }
+    clickStep(s,target,async()=>{ await W(1200); setPeriod(); await W(1200); });
+  }
+  async function check(s){
+    if(st.done[s.id]&&!s.force){ return run(idx+1); }
+    if(s.project&&curProject()!==s.project){ return skipProject(s.project); }
+    const el=await waitFor(()=>{ const e=s.target(); return e; },5000);
+    if(!el){ if(s.optional) return run(idx+1); }
+    if(el) el.scrollIntoView({block:'center',behavior:'smooth'});
+    curTarget=s.target; active=true; track();
+    const shown=el?el.innerText.replace(/\s+/g,' ').trim().slice(0,240):'—';
+    showCard(`${prog()}<h4>${esc(s.item)}</h4><div class="val">${esc(shown)}</div><p>${s.question}</p>
+      <div class="row"><button class="ok" id="rvYes">✔ صحيح</button><button class="no" id="rvNo">✘ فيه ملاحظة</button><button class="gh" id="rvSk">تخطّي</button></div><div id="rvNoteBox"></div>`);
+    const ask=verdict=>{
+      $('#rvNoteBox').innerHTML=`<textarea id="rvNote" placeholder="${verdict==='صحيح'?'ملاحظة إضافية (اختياري)':'اكتبي ملاحظتك هنا — ما الخطأ؟ وما الرقم الصحيح برأيك؟'}"></textarea><div class="row"><button class="pri" id="rvSend">حفظ والمتابعة</button></div>`;
+      $('#rvNote').focus();
+      $('#rvSend').onclick=async()=>{ const note=$('#rvNote').value.trim(); if(verdict!=='صحيح'&&!note){ $('#rvNote').style.borderColor='#b45309'; return; }
+        const rec={project:s.project||curProject(),page:s.page||'',item:s.item,shown,period:PLABEL,verdict,note,device:(mobile()?'جوال':'حاسوب')};
+        st.done[s.id]={verdict,note}; save(); send(rec); run(idx+1); };
+    };
+    $('#rvYes').onclick=()=>ask('صحيح'); $('#rvNo').onclick=()=>ask('فيه ملاحظة'); $('#rvSk').onclick=()=>run(idx+1);
+  }
+  function finish(){ hideAll(); st.finished=true; save(); fab();
+    try{ if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker) navigator.serviceWorker.ready.then(r=>r.showNotification('شكراً لمراجعتك',{body:'وصلتنا ملاحظاتك وسنعالجها.',icon:'icon-192.png',dir:'rtl',lang:'ar'})); }catch(_){} }
+  function start(restart){
+    mount(); if(restart){ st={done:{}}; save(); }
+    steps=buildSteps(); active=true; run(0);
+  }
+  function boot(){
+    if(!isReviewer()&&!/[?&]review=1/.test(location.search)) return;
+    window.__reviewerMode=true; fab(); flush();
+    if(!st.finished) setTimeout(()=>{ if(!active) start(false); },2500);
+  }
+  return {boot,start};
+})();
+
 const Platform = (function(){
 
   /* ============ سجلّ المشاريع (modular) ============
@@ -3435,6 +3606,7 @@ const Platform = (function(){
     }catch(e){ return {ok:false,error:'تعذّر الاتصال'}; }
   }
   async function loginAllProjects_(user,pass){
+    window.__loginUser=String(user||'');
     const results=await Promise.all(PROJECTS.map(pr=>apiLogin(pr,user,pass)));
     // «الحملات» سكربت منفصل: فشل دخوله لا يمنع الدخول إلى مشاريع التعليم الموحّدة
     if(results.every((r,i)=>(r&&r.ok)||PROJECTS[i].id==='campaigns')){
@@ -3527,6 +3699,7 @@ const Platform = (function(){
     openProject(PROJECTS[0].id);
     bindGlobalUI();
     startAutoRefresh();
+    try{ ReviewTour.boot(); }catch(_){}
   }
 
   /* ============ تحديث دوري تلقائي للبيانات الحيّة ============
@@ -4007,7 +4180,8 @@ const Platform = (function(){
 
   return {init,openProject,goPage,openDrawer,closeDrawer,downloadCSV,toggleTheme,logout,
           createShareLink,copyShareUrl,closeShareModal,openShareModal,fetchExtra,refreshExtra,
-          collapseSidebar,expandSidebar,toggleSidebar};
+          collapseSidebar,expandSidebar,toggleSidebar,tokenFor:id=>AUTH_TOKENS[id],
+          apiBase:()=>{const u=new URL(PROJECTS.find(p=>p.id==='children').apiUrl); return u.origin+u.pathname;}};
 })();
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',Platform.init);
@@ -4032,9 +4206,11 @@ else Platform.init();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; render(); });
   window.addEventListener('appinstalled', () => { deferred = null; localStorage.removeItem(KEY); render(); });
-  const canNotify = () => false; /* الإشعارات موقوفة بقرار المستخدم (لا خدمة إرسال) */
+  const canNotify = () => !!window.__reviewerMode;   /* تُطلب الإشعارات لحساب المراجعة فقط (إشعارات محلية، لا خدمة إرسال خارجية) */
+  window.__pwaInstall = () => { if (deferred) { deferred.prompt(); deferred.userChoice.catch(()=>{}); deferred = null; } else alert(isIOS ? 'في الآيفون: اضغطي زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح ⋮ اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'); };
   function need(){ const inst = !standalone() && mobile, notif = 'Notification' in window && Notification.permission === 'default' && canNotify(); return {inst, notif}; }
   function render(){
+    if (window.__reviewerMode) { if (sheet) sheet.style.display = 'none'; return; }
     const n = need(); if (snoozed() || (!n.inst && !n.notif)) { if (sheet) sheet.style.display = 'none'; return; }
     if (!sheet) { sheet = document.createElement('div'); sheet.id = 'pwaSheet'; sheet.dir = 'rtl'; document.body.appendChild(sheet); }
     let h = '';
