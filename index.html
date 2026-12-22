@@ -998,12 +998,17 @@ const ChildrenProject = (function(){
     };
     $('#cAlSearch').oninput=render;$('#cAlStreak').onchange=render;render();
   }
+  function applyPeriodToWk(){ const P=window.__period; if(!P) return; const y=new Date().getFullYear(), cur=DB.currentMonthIndex||0;
+    const idx=(d,dflt)=>{ if(!d) return dflt; const yy=+d.slice(0,4), mm=+d.slice(5,7)-1; if(yy<y) return 0; if(yy>y) return cur; return Math.max(0,Math.min(cur,mm)); };
+    wkFrom=idx(P.from,0); wkTo=idx(P.to,cur); }
+  window.__wkSync=()=>{ applyPeriodToWk(); if(lastWkA&&document.getElementById('cWkTable')) buildWorkers(lastWkA); };
   function buildWorkers(a){
-    lastWkA=a; const cur=DB.currentMonthIndex||0; const [wf,wt]=wkRange();
+    lastWkA=a; if(window.__period&&(window.__period.from||window.__period.to)) applyPeriodToWk(); const cur=DB.currentMonthIndex||0; const [wf,wt]=wkRange();
     const fo=$('#cWkFrom'), to=$('#cWkTo');
     if(fo&&!fo.options.length){ const opts=MONTHS.slice(0,cur+1).map((m,i)=>`<option value="${i}">${m}</option>`).join(''); fo.innerHTML=opts; to.innerHTML=opts;
-      const ch=()=>{wkFrom=+fo.value; wkTo=+to.value; buildWorkers(lastWkA);}; fo.onchange=to.onchange=ch;
-      $('#cWkM0').onclick=()=>{wkFrom=wkTo=cur; buildWorkers(lastWkA);}; $('#cWkAll').onclick=()=>{wkFrom=0; wkTo=cur; buildWorkers(lastWkA);}; }
+      const iso=(m,end)=>{const y=new Date().getFullYear(); return end?new Date(y,m+1,0).getFullYear()+'-'+String(m+1).padStart(2,'0')+'-'+String(new Date(y,m+1,0).getDate()).padStart(2,'0'):y+'-'+String(m+1).padStart(2,'0')+'-01';};
+      const ch=()=>{wkFrom=+fo.value; wkTo=+to.value; const [a0,b0]=wkRange(); if(window.__setPeriod) window.__setPeriod(iso(a0,false),iso(b0,true)); else buildWorkers(lastWkA);}; fo.onchange=to.onchange=ch;
+      $('#cWkM0').onclick=()=>{fo.value=to.value=String(cur); ch();}; $('#cWkAll').onclick=()=>{ if(window.__setPeriod) window.__setPeriod('',''); else {wkFrom=0; wkTo=cur; buildWorkers(lastWkA);} }; }
     if(fo){ fo.value=String(wf); to.value=String(wt); }
     const W=workerStats();const real=W.filter(w=>!w.none);const none=W.find(w=>w.none);
     const sum=k=>W.reduce((x,w)=>x+w[k],0);
@@ -1645,7 +1650,10 @@ const OrphansSchoolProject = (function(){
     const st=$('#oStScope'); if(st) st.innerHTML=overviewScopeBannerHtml_();
     const fs=$('#oFinScope'); if(fs) fs.innerHTML=`<div class="alertbar" style="background:var(--brandsoft);border-inline-start:3px solid var(--brand);margin-bottom:14px"><div class="tx"><b>${ic('wallet')} كل تبرعات المدرسة</b><p>المبالغ هنا تشمل كل الطلاب (نشط وغير نشط) ضمن التاريخ المحدد. لا يؤثر عليها نطاق «النظرة العامة»؛ فقط التاريخ والمدينة والبحث.</p></div></div>`;
   }
+  function setPeriod_(f,t){ ovFrom=f||''; ovTo=t||''; if($('#oOvFrom')) $('#oOvFrom').value=ovFrom; if($('#oOvTo')) $('#oOvTo').value=ovTo; if($('#oOvKpis')) buildOverview(lastOvAllowK,lastOvAllowC); refreshTabsFromOverviewScope_(); }
+  window.__setPeriod=setPeriod_;
   function refreshTabsFromOverviewScope_(){
+    window.__period={from:ovFrom||'',to:ovTo||''}; if(window.__wkSync) try{window.__wkSync();}catch(_){}
     updateScopeBanners_();
     if($('#oFinFrom')) $('#oFinFrom').value=ovFrom||'';
     if($('#oFinTo')) $('#oFinTo').value=ovTo||'';
@@ -1872,7 +1880,7 @@ const OrphansSchoolProject = (function(){
         return `<tr style="cursor:pointer" onclick="OrphansSchoolProject.openCard('${esc(d.box)}')"><td>${esc(d.date)}</td><td>${esc(d.name)}</td><td class="num">#${esc(d.box)}</td><td class="num">${usd(g)}</td><td class="num" style="color:var(--ok);font-weight:800">${usd(n)}</td><td class="num" style="color:var(--warn)">${usd(f)}</td><td>${esc(d.donorName||'—')}</td></tr>`;
       }).join('')||`<tr><td colspan="7" style="text-align:center">لا نتائج</td></tr>`;
     };
-    $('#oFinFrom').onchange=$('#oFinTo').onchange=renderFinance_;
+    $('#oFinFrom').onchange=$('#oFinTo').onchange=()=>setPeriod_($('#oFinFrom').value,$('#oFinTo').value);
     $('#oFinSearch').oninput=renderFinance_;$('#oFinCity').onchange=renderFinance_;
     renderFinance_();
   }
