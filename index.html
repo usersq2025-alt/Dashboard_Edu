@@ -2966,14 +2966,14 @@ const EducationHub = (function(){
     if(id==='children'){
       const C=d.children||[]; const P=(d.extra&&d.extra.snap)||{}; const mi=n0(d.currentMonthIndex);
       const gotNow=C.filter(c=>Array.isArray(c.amounts)&&n0(c.amounts[mi])>0).length;
-      return {id,kind:'children',total:C.length,active:C.filter(c=>(P[String(c.box)]||{}).active).length,sponsored:C.filter(c=>(P[String(c.box)]||{}).sponsored).length,gotNow,month:d.currentMonth||'',
+      return {id,kind:'children',total:C.length,active:C.filter(c=>(P[String(c.box)]||{}).active).length,sponsored:C.filter(c=>{const p=P[String(c.box)]||{}; return p.active&&p.sponsored;}).length,gotNow,month:d.currentMonth||'',
         income:C.reduce((a,c)=>a+(Array.isArray(c.amounts)?c.amounts.reduce((x,y)=>x+n0(y),0):0),0),pb:((d.extra&&d.extra.payments)||[]).map(p=>[dayOf(p[1]),String(p[0])]),ledger:d.ledgerDaily||[],fin:d.financeDaily||[],
         pays:((d.extra&&d.extra.payments)||[]).map(p=>[dayOf(p[1]),n0(p[2]),n0(p[3])]),outsX:((d.extra&&d.extra.outgoing)||[]).map(o=>[dayOf(o[1]),n0(o[2]),String(o[3]||'')]),
         sync:0,readAt:tms(d.generated),genderKnown:pct(known(C,hasGender),C.length)};
     }
     if(id==='students'){
       const U=d.students||[]; const P=(d.extra&&d.extra.snap)||{}; const pays=(d.extra&&d.extra.payments)||[];
-      return {id,kind:'university',total:U.length,active:U.filter(s=>(P[String(s.box)]||{}).active).length,sponsored:U.filter(s=>(P[String(s.box)]||{}).sponsored).length,income:pays.reduce((a,p)=>a+n0(p[2]),0),
+      return {id,kind:'university',total:U.length,active:U.filter(s=>(P[String(s.box)]||{}).active).length,sponsored:U.filter(s=>{const p=P[String(s.box)]||{}; return p.active&&p.sponsored;}).length,income:pays.reduce((a,p)=>a+n0(p[2]),0),
         payments:pays.length,pb:pays.map(p=>[dayOf(p[1]),String(p[0])]),ledger:d.ledgerDaily||[],fin:d.financeDaily||[],don:pays.map(p=>[dayOf(p[1]),n0(p[2])]),pays:pays.map(p=>[dayOf(p[1]),n0(p[2]),n0(p[3])]),outsX:((d.extra&&d.extra.outgoing)||[]).map(o=>[dayOf(o[1]),n0(o[2]),String(o[3]||'')]),
         sync:0,readAt:tms(d.generated),genderKnown:pct(known(U,hasGender),U.length)};
     }
@@ -2996,7 +2996,7 @@ const EducationHub = (function(){
   /* التغطية بمعنى «مكفول من النشطين» — وتكون «غير محدَّثة» إن كانت حالة الطلاب نفسها غير محدَّثة على المنصة */
   function coverage(s){
     if(!s||s.failed) return null;
-    if(s.kind==='children') return s.total?pct(s.sponsored,s.total):null;
+    if(s.kind==='children') return s.active?pct(s.sponsored,s.active):null;
     if(s.kind==='school') return (s.lowActive||!s.active)?null:pct(s.sponsored,s.active);
     return null;
   }
@@ -3009,7 +3009,7 @@ const EducationHub = (function(){
     if(s.failed){ out.push({lvl:'mute',type:'data',txt:`«${nm}» غير مربوط بالنظام الجديد بعد، فأرقامه غير ظاهرة هنا.`}); return out; }
     const age=ageDays(s.sync); if(age!=null&&age>3) out.push({lvl:'warn',type:'data',txt:`«${nm}»: آخر مزامنة مع المنصة قبل ${age} يومًا، فالأرقام قد تكون قديمة.`});
     if(s.kind==='children'){
-      if(s.total-s.sponsored>0) out.push({lvl:'warn',type:'ops',txt:`«${nm}»: ${s.total-s.sponsored} من ${s.total} طفلًا غير مكفولين على المنصة (مكفول ${s.sponsored}).`});
+      if(s.active-s.sponsored>0) out.push({lvl:'warn',type:'ops',txt:`«${nm}»: ${s.active-s.sponsored} من ${s.active} طفلًا نشطًا غير مكفولين على المنصة (مكفول ${s.sponsored}).`});
       if(s.total-s.gotNow>0) out.push({lvl:'warn',type:'ops',txt:`«${nm}»: ${s.total-s.gotNow} طفلًا لم تصلهم دفعة بعد في ${s.month||'الشهر الحالي'} حتى اليوم ${dayStr(Date.now())}.`});
       if(s.genderKnown<80) out.push({lvl:'warn',type:'data',txt:`«${nm}»: جنس ${100-s.genderKnown}% من الأطفال غير مسجّل.`});
     }
@@ -3543,7 +3543,7 @@ const EducationHub = (function(){
     const camp=S.campaigns&&!S.campaigns.failed?S.campaigns:null;
     if(camp&&camp.negCount) ins.push(`<b>${camp.negCount}</b> حملات نشطة صُرف منها أكثر مما حُصّل (عجز ${money(camp.negAmt)}).`);
     const ch=S.children&&!S.children.failed?S.children:null;
-    if(ch&&ch.total) ins.push(`الطفولة المكسورة: <b>${ch.sponsored}</b> من ${ch.total} مكفولون، و<b>${ch.total-ch.sponsored}</b> بلا كفالة.`);
+    if(ch&&ch.total) ins.push(`الطفولة المكسورة: <b>${ch.sponsored}</b> من ${ch.active} طفلًا نشطًا مكفولون، و<b>${ch.active-ch.sponsored}</b> بلا كفالة.`);
     const insBox=ins.length?`<div class="panel" style="margin-bottom:16px"><div class="slabel" style="margin-top:0">قراءة سريعة <span class="hint">تُحسب تلقائيًا من أرقام الفترة</span></div><ul style="margin:6px 0 0;padding-inline-start:18px;line-height:2;font-size:.92rem;color:var(--text2)">${ins.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
     const allR={from:'',to:''}; const DA=repCalc(allR);
     const panel=(t,h,b)=>`<div class="panel" style="margin:0"><div class="slabel" style="margin-top:0">${t} ${h?`<span class="hint">${h}</span>`:''}</div>${b}</div>`;
