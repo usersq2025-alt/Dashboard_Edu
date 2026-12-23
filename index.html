@@ -3708,13 +3708,35 @@ const Alerts=(function(){
       <div class="ldsec"><h4>أدوات</h4><div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" type="button" onclick="Alerts.markAll();Alerts.open()">تعيين الكل كمقروء</button>
         <button class="btn" type="button" onclick="Alerts.copy()">انسخ ملخص اليوم (للواتساب)</button>${devBtn}${inst}</div>
-        <p style="font-size:.78rem;color:var(--text3);line-height:1.7;margin-top:10px">التنبيهات تُحسب من أرقام المشاريع نفسها. إشعار الجهاز يصل عند فتح التطبيق، وشارة العدد تظهر على أيقونته بعد التثبيت. الإشعار والتطبيق مغلق يحتاج خادمًا خاصًا لم يُضَف بعد.</p></div></div>`;
+        <p style="font-size:.78rem;color:var(--text3);line-height:1.7;margin-top:10px">التنبيهات تُحسب من أرقام المشاريع نفسها. بعد تفعيل إشعارات الجهاز يصلك إشعار يومي عند وصول مبالغ جديدة أو انخفاض المكفولين، حتى لو كان التطبيق مغلقًا. وتظهر شارة العدد على أيقونة التطبيق بعد تثبيته.</p></div></div>`;
     Platform.openDrawer('','!','التنبيهات',c?'آخر حساب '+ago(Date.now()-c.at):'—','',body);
   }
 
-  function enableDevice(){
-    try{ Notification.requestPermission().then(p=>{ toast(p==='granted'?'تم تفعيل إشعارات الجهاز':'لم يُفعَّل الإشعار'); store('dash_notified',0); lastBadge=-1; badge(); open(); }); }catch(_){}
+  /* إشعارات خارجية (Firebase Cloud Messaging): الإعدادات هنا علنية بطبيعتها، والمفتاح السري يبقى في Apps Script فقط */
+  const FCM_CFG={apiKey:'AIzaSyAf2D8nbCyMSbBSc0vGsbeHZWm86ORmLbI',authDomain:'molham-edu-alerts.firebaseapp.com',projectId:'molham-edu-alerts',storageBucket:'molham-edu-alerts.firebasestorage.app',messagingSenderId:'189787936367',appId:'1:189787936367:web:28abc5b7804ea639b61f9a'};
+  const FCM_VAPID='BDCxcWnUF6vl_WiVImgFvd0Rf13J4lowpDPBQNhUUknZ2HtpB6sqGUuor6-CiMleRUaUL9qm8xfvT1l1gkeca7w';
+  const loadJs=u=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=u; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+  async function registerPush(){
+    await loadJs('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await loadJs('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+    if(!firebase.apps.length) firebase.initializeApp(FCM_CFG);
+    const reg=await navigator.serviceWorker.ready;
+    const dev=await firebase.messaging().getToken({vapidKey:FCM_VAPID,serviceWorkerRegistration:reg});
+    if(!dev) throw new Error('no device token');
+    const auth=Platform.tokenFor('children')||Platform.tokenFor('campaigns')||Platform.tokenFor('school');
+    const r=await fetch(Platform.apiBase(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pushRegister',token:auth,fcm:dev,label:(navigator.userAgent||'').slice(0,60)})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error||'register failed');
+    store('dash_push',{t:Date.now()}); return true;
   }
+  function enableDevice(){
+    try{ Notification.requestPermission().then(async p=>{
+      if(p!=='granted'){ toast('لم يُفعَّل الإشعار'); open(); return; }
+      store('dash_notified',0); lastBadge=-1; badge();
+      try{ await registerPush(); toast('تم تسجيل هذا الجهاز للإشعارات الخارجية'); }catch(e){ toast('تفعيل الإشعار على الجهاز تم، وتعذّر ربطه بالخادم: '+(e&&e.message||'')); }
+      open(); }); }catch(_){}
+  }
+  /* تجديد تسجيل الجهاز مرة كل 7 أيام بصمت إن كان الإشعار مفعّلًا أصلًا */
+  setTimeout(()=>{ try{ const d=store('dash_push'); if('Notification' in window&&Notification.permission==='granted'&&(!d||Date.now()-d.t>7*864e5)&&document.getElementById('topProjectName').textContent.trim()!=='—') registerPush().catch(()=>{}); }catch(_){} },15000);
   function install(){ if(!deferred) return; deferred.prompt(); deferred=null; Platform.closeDrawer(); }
   function copy(){ const t=summaryText(); if(!t){ toast('الأرقام لم تكتمل بعد'); return; }
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم نسخ الملخص')).catch(()=>{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');toast('تم نسخ الملخص');}catch(_){toast('تعذّر النسخ');} a.remove(); }); }

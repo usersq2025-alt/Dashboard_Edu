@@ -10,6 +10,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  d = d.data || d.notification || d;   // رسائل Firebase تأتي داخل data
   e.waitUntil(self.registration.showNotification(d.title || 'قسم التعليم', { body: d.body || 'لديك تنبيه جديد للتدقيق', icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', data: { url: d.url || './index.html' } }));
 });
 self.addEventListener('notificationclick', e => {
