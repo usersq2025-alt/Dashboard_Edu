@@ -539,6 +539,7 @@ table.t tfoot td{padding:12px 14px;font-weight:800;background:var(--surface2);bo
       </div>
       <nav class="page-nav" id="pageNav"></nav>
       <div class="top-actions">
+        <button type="button" class="ib" id="bellBtn" title="التنبيهات" onclick="Alerts.open()" style="position:relative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;inset-inline-start:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:.7rem;font-weight:800;align-items:center;justify-content:center;padding:0 4px"></span></button>
         <button type="button" class="btn" id="x965Btn" title="تحسب حملة 965 (تدعم الطفولة المكسورة) ضمن مبالغ الداشبورد أو لا" style="font-size:.8rem;padding:5px 10px"></button>
         <span class="src" id="srcBadge"></span>
         <button class="ib" id="refreshBtn" title="تحديث البيانات"></button>
@@ -3613,8 +3614,121 @@ const EducationHub = (function(){
     if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({})};
+  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({}),
+    state:()=>({S,LIST,ready:CORE.every(id=>S[id])&&ARCH.every(id=>S[id]),issues:issuesFor}),ensure:()=>{ if(!loadedOnce){ loadedOnce=true; load(false); } }};
 })();
+
+/* ============ مركز التنبيهات ============
+   تنبيهات تُحسب من أرقام المشاريع نفسها (لا أرقام جديدة). تظهر في الجرس، وكإشعار على الجهاز عند فتح التطبيق،
+   وكشارة على أيقونة التطبيق المثبّت. الإشعار والتطبيق مغلق يحتاج خادمًا خارجيًا (غير متوفر الآن). */
+const Alerts=(function(){
+  const store=(k,v)=>{ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v)); }catch(_){ return null; } };
+  const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+  const norm=t=>String(t).replace(/[0-9٠-٩.,$\-+%]/g,'').replace(/\s+/g,' ').slice(0,70);
+  const base=store('dash_snap');            /* آخر لقطة محفوظة من زيارة سابقة */
+  let cur=null, deferred=null, lastBadge=-1;
+  const CAT={urgent:['عاجل','bad'],follow:['للمتابعة','warn'],new:['جديد','ok'],tech:['للفريق التقني','mute']};
+
+  function ago(ms){ const m=Math.round(ms/60000); if(m<60) return 'قبل '+Math.max(m,1)+' دقيقة'; const h=Math.round(m/60); if(h<48) return 'قبل '+h+' ساعة'; return 'قبل '+Math.round(h/24)+' يومًا'; }
+
+  function compute(){
+    let H; try{ H=EducationHub.state(); }catch(_){ return cur; }
+    if(!H||!H.ready) return cur;
+    const items=[], seen=store('dash_alert_seen')||{};
+    H.LIST.forEach(p=>{ const s=H.S[p.id]; if(!s) return;
+      H.issues(s).forEach(i=>{ if(i.lvl==='mute') return;
+        items.push({key:p.id+'|'+norm(i.txt),cat:i.type==='data'?'tech':(i.lvl==='bad'?'urgent':'follow'),txt:i.txt,id:p.id}); });
+    });
+    const inc={}; H.LIST.forEach(p=>{ const s=H.S[p.id]; if(s&&!s.failed&&p.id!=='campaigns'&&isFinite(s.income)) inc[p.id]=Math.round(s.income); });
+    if(base&&base.inc){
+      H.LIST.forEach(p=>{ if(inc[p.id]==null||base.inc[p.id]==null) return; const d=inc[p.id]-base.inc[p.id];
+        if(d>=1) items.push({key:'new|'+p.id+'|'+inc[p.id],cat:'new',txt:`وصل ${usd(d)} إلى «${p.name}» منذ آخر زيارة (${ago(Date.now()-base.t)}).`,id:p.id}); });
+    }
+    const now=Date.now();
+    items.forEach(a=>{ const o=seen[a.key]; a.unread=!o||(a.cat==='urgent'&&now-o.t>3*864e5); });   /* العاجل يُذكَّر به كل 3 أيام */
+    cur={items,inc,at:now};
+    return cur;
+  }
+  const count=()=>{ const c=cur||compute(); return c?c.items.filter(a=>a.unread&&a.cat!=='tech').length:0; };
+
+  function badge(){
+    compute(); const n=count(); if(n===lastBadge) return; lastBadge=n;
+    const b=document.getElementById('bellBadge'); if(b){ b.textContent=n>9?'9+':n; b.style.display=n?'flex':'none'; }
+    try{ if(navigator.setAppBadge){ n?navigator.setAppBadge(n):navigator.clearAppBadge(); } }catch(_){}
+    deviceNotify();
+  }
+
+  function deviceNotify(){
+    try{
+      if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker||!cur) return;
+      const L=cur.items.filter(a=>a.unread&&a.cat!=='tech'); if(!L.length) return;
+      const last=store('dash_notified')||0; if(Date.now()-last<6*36e5) return;
+      store('dash_notified',Date.now());
+      navigator.serviceWorker.ready.then(r=>r.showNotification('قسم التعليم · '+L.length+' تنبيه',{body:L.slice(0,3).map(a=>a.txt.replace(/[«»]/g,'')).join('\n'),icon:'icon-192.png',badge:'icon-192.png',dir:'rtl',lang:'ar',tag:'edu-summary',data:{url:'./index.html'}}));
+    }catch(_){}
+  }
+
+  function markAll(){
+    const seen=store('dash_alert_seen')||{}, now=Date.now();
+    (cur?cur.items:[]).forEach(a=>{ seen[a.key]={t:now}; });
+    store('dash_alert_seen',seen);
+    if(cur) store('dash_snap',{t:now,inc:cur.inc});
+    lastBadge=-1; badge();
+  }
+
+  function summaryText(){
+    const H=EducationHub.state(); if(!H.ready) return '';
+    const d=new Date(); const L=['ملخص قسم التعليم — '+d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}),''];
+    H.LIST.forEach(p=>{ const s=H.S[p.id]; if(!s||s.failed) return;
+      if(s.kind==='campaigns') L.push(`• ${p.name}: ${s.total??''} حملة`+(s.negCount?` · ${s.negCount} منها صُرف أكثر مما حُصِّل`:''));
+      else L.push(`• ${p.name}: ${s.active} نشط · ${s.sponsored} مكفول من ${s.total}`+(isFinite(s.income)?` · وصل ${usd(s.income)}`:''));
+    });
+    const A=(cur||compute()||{items:[]}).items.filter(a=>a.cat==='urgent'||a.cat==='follow');
+    if(A.length){ L.push('','يحتاج متابعة:'); A.slice(0,5).forEach(a=>L.push('- '+a.txt.replace(/[«»]/g,''))); }
+    return L.join('\n');
+  }
+
+  function open(){
+    compute(); const c=cur;
+    const group=(cat,title)=>{ const L=c?c.items.filter(a=>a.cat===cat):[]; if(!L.length) return '';
+      const [lab,tone]=CAT[cat];
+      return `<div class="ldsec"><h4>${title} (${L.length})</h4>${L.map(a=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);${a.unread?'':'opacity:.6'}">
+        <span class="chip ${tone}" style="flex:none">${a.unread?lab:'مقروء'}</span><div style="flex:1;font-size:.9rem;line-height:1.7">${E(a.txt)}</div>
+        <button class="btn" type="button" style="flex:none" onclick="Platform.closeDrawer();Platform.openProject('${a.id}')">عرض</button></div>`).join('')}</div>`; };
+    const perm=('Notification' in window)?Notification.permission:'unsupported';
+    const devBtn=perm==='granted'?`<div class="chip ok">إشعارات الجهاز مفعّلة</div>`
+      :perm==='denied'?`<div style="font-size:.84rem;color:var(--text3)">إشعارات الجهاز محظورة من إعدادات المتصفح.</div>`
+      :perm==='unsupported'?'':`<button class="btn pri" type="button" onclick="Alerts.enableDevice()">فعّل إشعارات الجهاز</button>`;
+    const inst=deferred?`<button class="btn" type="button" onclick="Alerts.install()">ثبّت التطبيق على الجهاز</button>`:'';
+    const body=`<div class="ldwrap">
+      ${c?'':'<div class="empty" style="padding:30px"><div class="spin" style="margin:0 auto 12px"></div>جارٍ جمع الأرقام…</div>'}
+      ${c&&!c.items.length?'<div class="alertbar" style="background:var(--oksoft);border-inline-start:3px solid var(--ok)"><div class="tx"><b>لا توجد تنبيهات الآن</b></div></div>':''}
+      ${group('urgent','عاجل')}${group('follow','للمتابعة')}${group('new','وصل منذ آخر زيارة')}${group('tech','ملاحظات للفريق التقني')}
+      <div class="ldsec"><h4>أدوات</h4><div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" onclick="Alerts.markAll();Alerts.open()">تعيين الكل كمقروء</button>
+        <button class="btn" type="button" onclick="Alerts.copy()">انسخ ملخص اليوم (للواتساب)</button>${devBtn}${inst}</div>
+        <p style="font-size:.78rem;color:var(--text3);line-height:1.7;margin-top:10px">التنبيهات تُحسب من أرقام المشاريع نفسها. إشعار الجهاز يصل عند فتح التطبيق، وشارة العدد تظهر على أيقونته بعد التثبيت. الإشعار والتطبيق مغلق يحتاج خادمًا خاصًا لم يُضَف بعد.</p></div></div>`;
+    Platform.openDrawer('','!','التنبيهات',c?'آخر حساب '+ago(Date.now()-c.at):'—','',body);
+  }
+
+  function enableDevice(){
+    try{ Notification.requestPermission().then(p=>{ toast(p==='granted'?'تم تفعيل إشعارات الجهاز':'لم يُفعَّل الإشعار'); store('dash_notified',0); lastBadge=-1; badge(); open(); }); }catch(_){}
+  }
+  function install(){ if(!deferred) return; deferred.prompt(); deferred=null; Platform.closeDrawer(); }
+  function copy(){ const t=summaryText(); if(!t){ toast('الأرقام لم تكتمل بعد'); return; }
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم نسخ الملخص')).catch(()=>{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');toast('تم نسخ الملخص');}catch(_){toast('تعذّر النسخ');} a.remove(); }); }
+
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; });
+  /* جمع أرقام المشاريع في الخلفية بمجرد دخول المستخدم، ثم تحديث الشارة كل نصف دقيقة */
+  setInterval(()=>{ try{
+    const nm=document.getElementById('topProjectName'); if(nm&&nm.textContent.trim()&&nm.textContent.trim()!=='—') EducationHub.ensure();
+    badge();
+  }catch(_){} },30000);
+  setTimeout(()=>{ try{ const nm=document.getElementById('topProjectName'); if(nm&&nm.textContent.trim()!=='—') EducationHub.ensure(); badge(); }catch(_){} },6000);
+  return {open,markAll,copy,enableDevice,install,badge};
+})();
+
 
 /* ============================================================
    جولة المراجعة الإرشادية (حساب المراجعة): تضيء مكان الضغط، وتسأل «هل هذا الرقم صحيح؟»
