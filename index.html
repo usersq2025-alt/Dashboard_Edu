@@ -632,6 +632,20 @@ summary.rk{cursor:pointer;list-style:none}summary.rk::-webkit-details-marker{dis
   #ecCards .cc{padding:14px}
   #ecCards .chead{display:block!important}#ecCards .chead>span{display:none!important}#ecCards .chead>span:nth-child(3){display:flex!important}
 }
+/* ================= المستفيدون شهرًا بشهر ================= */
+.vsw{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px}
+.pmw{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 16px}
+.pmw h2{font-size:1.12rem;margin:0 0 4px}.pmw .xs{color:var(--text2);font-size:.82rem;margin-bottom:12px}
+.pmt{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-size:.8rem}
+.pmt th{font-weight:600;color:var(--text2);font-size:.75rem;padding:2px 0 6px;text-align:center;vertical-align:bottom}.pmt th b{display:block;color:var(--text);font-size:.8rem}
+.pmt .nm{width:190px;text-align:start}.pmt .ls{width:124px;text-align:start;padding-inline-start:8px}
+.pmt tbody tr{cursor:pointer}.pmt tbody tr:hover .nm b,.pmt tbody tr:focus-visible .nm b{text-decoration:underline}
+.pmt td.nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}.pmt td.nm span,.pmt td.ls{color:var(--text2);font-size:.75rem}.pmt td.ls.bad{color:var(--bad);font-weight:700}
+.pmt td.c{height:32px;border-radius:6px;text-align:center;padding:0;font-variant-numeric:tabular-nums}
+.pmt td.y,.pmk .y{background:color-mix(in srgb,var(--c2) 20%,var(--surface));color:var(--text);font-weight:700}
+.pmt td.n,.pmk .n{box-shadow:inset 0 0 0 1.5px var(--bad)}.pmt td.w,.pmk .w{box-shadow:inset 0 0 0 1.5px var(--line)}
+.pmk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.8rem;color:var(--text2)}.pmk span{display:inline-flex;align-items:center;gap:7px}.pmk i{width:18px;height:14px;border-radius:4px}
+@media(max-width:720px){.pmw{padding:14px 10px}.pmt .old,.pmt .ls{display:none}.pmt .nm{width:112px}.pmt td.nm b{font-size:.8rem}.vsw .xseg{width:100%}}
 /* ================= فلتر التاريخ ================= */
 .pd{position:relative;display:inline-flex;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:46px}
 .pd>button{border:0;background:none;color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -2388,6 +2402,7 @@ const OrphansSchoolProject = (function(){
       <select id="oStDisp"><option value="">نازح/مقيم (الكل)</option><option value="نازح">نازح</option><option value="مقيم">مقيم</option></select>
       <select id="oStHealth"><option value="">كل الحالات الصحية</option></select>
       <span class="cnt" id="oStCount"></span></div>
+    <div class="vsw"><div class="xseg" id="oStView" role="group" aria-label="طريقة العرض"><button type="button" data-v="cards">بطاقات</button><button type="button" data-v="months">شهرًا بشهر</button></div></div>
     <div class="cards" id="oStGrid"></div><div class="pager" id="oStPager"></div></section>`;}
   function pageReports(){return `<section class="page" data-page="reports">
     <div class="phead"><div><div class="eb">المخرجات</div><h1>التقارير</h1></div>
@@ -2696,7 +2711,27 @@ const OrphansSchoolProject = (function(){
       if(health&&s.healthStatus!==health)return false;
       if(q&&!`${s.name} ${s.box} ${s.city}`.toLowerCase().includes(q))return false;return true;});
   }
+  /* المستفيدون شهرًا بشهر: صف لكل مستفيد وعمود لكل شهر، والمنقطعون أولًا */
+  let oView='cards'; try{ if(localStorage.getItem('oStView')==='months') oView='months'; }catch(_){}
+  function monthsOf_(){ const now=new Date(), z=k=>String(k).padStart(2,'0'), cur=now.getFullYear()+'-'+z(now.getMonth()+1); let e=ovTo?String(ovTo).slice(0,7):cur; if(e>cur) e=cur;
+    const K=[]; for(let i=11;i>=0;i--) K.push(PD.addM(e,-i)); return {K,cur}; }
+  function monthRow_(s,K,cur){ const by={}; let first='',last=''; studentDonations(s.box).forEach(d=>{ const m=String(d.date||'').slice(0,7), g=donationGross_(d); if(!/^\d{4}-\d\d$/.test(m)||!(g>0)) return; by[m]=(by[m]||0)+g; if(!first||m<first) first=m; if(m<=K[11]&&m>last) last=m; });
+    let gap=0; if(last){ const full=K[11]===cur?PD.addM(cur,-1):K[11]; let m=full; while(m>last&&gap<240){ gap++; m=PD.addM(m,-1); } }
+    /* الموعد المعتاد: الوسيط بين تبرعاته السابقة (كل شهر، كل 3 أشهر...). تبرع واحد فقط لا يكفي لمعرفة موعد */
+    const M=Object.keys(by).filter(m=>m<=last).sort(), mi=m=>+m.slice(0,4)*12+ +m.slice(5,7), I=M.slice(1).map((m,i)=>mi(m)-mi(M[i])).sort((a,b)=>a-b), iv=I.length?I[Math.floor(I.length/2)]:0;
+    const late=iv&&gap>=iv?gap-iv+1:0; return {s,by,first,last,gap,late,due:late?PD.addM(last,iv):''}; }
+  function monthsTable_(rows,all,K,cur){
+    const ref=K[11]===cur?K[10]:K[11], got=all.filter(r=>r.by[ref]>0).length, stop=all.filter(r=>r.late>0).length, nev=all.filter(r=>!r.last).length, mName=k=>MONTHS[+k.slice(5,7)-1];
+    const gapT=r=>!r.last?'لا تبرعات مسجّلة':mName(r.last)+(r.last.slice(0,4)!==cur.slice(0,4)?' '+r.last.slice(0,4):'');
+    return `<section class="pmw"><h2>وصل تبرع إلى <span class="num">${got}</span> من ${all.length} في ${mName(ref)}${stop?`، و<span class="num">${stop}</span> تأخر تبرعهم عن موعده المعتاد`:''}</h2>
+      <div class="xs">التبرعات الخارجية بالدولار قبل الرسوم. المنقولة بين الصناديق لا تظهر هنا. الموعد المعتاد لكل مستفيد محسوب من تبرعاته السابقة، والمتأخرون يظهرون أولًا.${nev?` ${nev} بلا أي تبرع مسجّل.`:''}</div>
+      <table class="pmt"><thead><tr><th class="nm">الاسم</th>${K.map((k,i)=>`<th class="${i<6?'old':''}">${MSHORT[+k.slice(5,7)-1]}<b class="num" title="عدد من وصلهم تبرع">${all.filter(r=>r.by[k]>0).length}</b></th>`).join('')}<th class="ls">آخر تبرع</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr tabindex="0" data-box="${esc(r.s.box)}"><td class="nm"><b>${esc(r.s.name)}</b><span>${isSponsored(r.s)?'مكفول':'غير مكفول'}</span></td>${K.map((k,i)=>{ const v=r.by[k]||0, c=v>0?'y':(!r.first||k<r.first)?'':(r.late&&k>=r.due&&k<=ref)?'n':'w';
+        return `<td class="c ${c}${i<6?' old':''}" title="${mName(k)} ${k.slice(0,4)}: ${v>0?usd(v):c==='n'?'تأخر عن موعده المعتاد':c==='w'?(k===cur?'لم يصل بعد، والشهر لم ينته':'لم يصل تبرع'):'قبل أول تبرع مسجّل'}">${v>0?kNum(v):''}</td>`; }).join('')}<td class="ls${r.late?' bad':''}">${gapT(r)}</td></tr>`).join('')}</tbody></table>
+      <div class="pmk"><span><i class="y"></i>وصل تبرع</span><span><i class="w"></i>لم يصل تبرع</span><span><i class="n"></i>تأخر عن موعده المعتاد</span><span>الرقم تحت اسم الشهر: عدد من وصلهم تبرع</span></div></section>`; }
   function renderCards(){
+    const mv=oView==='months', per=mv?25:12, vb=$('#oStView');
+    if(vb) vb.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===oView; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.onclick=()=>{ oView=b.dataset.v; try{localStorage.setItem('oStView',oView);}catch(_){} oPage=1; renderCards(); }; });
     fillMonthSelect_(); const hasPer=!!(ovFrom||ovTo); const PM=hasPer?periodPaid_():{};
     { const f_=$('#oStFrom'), t_=$('#oStTo'); if(f_){ f_.value=ovFrom||''; t_.value=ovTo||''; }
       const pe=$('#oStPay'); if(pe && pe.__per!==hasPer){ pe.__per=hasPer;
@@ -2704,10 +2739,13 @@ const OrphansSchoolProject = (function(){
         pe.value=hasPer?'yes':''; } }
     const list=filterStudents(); if(hasPer) list.sort((a,b)=>((PM[String(b.box)]||{}).g||0)-((PM[String(a.box)]||{}).g||0));
     $('#oStCount').textContent=list.length+' طالب'+(hasPer?' · وصلهم '+usd(list.reduce((q,s)=>q+((PM[String(s.box)]||{}).g||0),0)):'');
-    const pages=Math.max(1,Math.ceil(list.length/12));if(oPage>pages)oPage=1;
-    const slice=list.slice((oPage-1)*12,oPage*12),grid=$('#oStGrid');
+    const pages=Math.max(1,Math.ceil(list.length/per));if(oPage>pages)oPage=1;
+    const slice=list.slice((oPage-1)*per,oPage*per),grid=$('#oStGrid');
     if(!slice.length){grid.innerHTML=`<div style="grid-column:1/-1">${emptyState('search','لا نتائج','غيّر البحث.')}</div>`;$('#oStPager').innerHTML='';return;}
-    grid.innerHTML=slice.map(s=>{const m=isMale(s),f=isFemale(s);
+    if(mv){ const {K,cur}=monthsOf_(), all=list.map(s=>monthRow_(s,K,cur)), rk=r=>!r.last?1e6:r.late?r.late:1e5+r.gap; all.sort((a,b)=>rk(a)-rk(b)||String(a.s.name).localeCompare(String(b.s.name),'ar'));
+      grid.innerHTML=monthsTable_(all.slice((oPage-1)*per,oPage*per),all,K,cur);
+      grid.querySelectorAll('tr[data-box]').forEach(e=>{ e.onclick=()=>openCard(e.dataset.box); e.onkeydown=x=>{ if(x.key==='Enter') openCard(e.dataset.box); }; });
+    } else grid.innerHTML=slice.map(s=>{const m=isMale(s),f=isFemale(s);
       const sc=isSponsored(s)?`<span class="chip ok">${ic('check')} مكفول</span>`:`<span class="chip warn">${ic('clock')} غير مكفول</span>`;
       const ac=activeChip(s);
       const mo=s.months||{};
@@ -3132,7 +3170,7 @@ const EduCampaigns = (function(){
   const MISS=/^غير محد/, KC={in:'var(--c2)',trfin:'var(--c1)',trf:'var(--c0)',out:'var(--c4)',oth:'var(--c0)'};
   /* المطلوب والمحصّل من موقع ملهم منذ بداية الحملة، بغض النظر عن الفترة */
   function goalOf(c){ const r=n0(c.required), p=n0(c.paid), left=r-p; if(!(r>0)) return null;
-    return {r,p,pc:Math.floor(p/r*100),txt:left<=0?(left<-0.5?'تجاوزت المطلوب بـ '+money(-left):'اكتمل المطلوب'):isAct(c)?'بقي '+money(left):esc(c.status||'متوقفة')+' بنقص '+money(left)}; }
+    return {r,p,pc:Math.floor(p/r*100),txt:left<=0?(left<-0.5?'تجاوزت المطلوب بـ '+money(-left):'اكتمل المطلوب'):isAct(c)?(p/r>=0.8?'<b style="color:var(--ok)">شارفت على الاكتمال</b>، بقي ':'بقي ')+money(left):esc(c.status||'متوقفة')+' بنقص '+money(left)}; }
   /* تبرعات الموقع لكل شهر، آخر 12 شهرًا. لا نستخدم سجل الورشة هنا لأنه غير مكتمل للأشهر القديمة */
   function trendOf(id){ const now=new Date(), k0=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), o=DB.idx[String(id)]; if(!o) return null;
     const g=k=>(o[k]||{a:0}).a, K=[]; for(let i=11;i>=0;i--) K.push(PD.addM(k0,-i));
