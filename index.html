@@ -510,7 +510,7 @@ table.t tfoot td{padding:12px 14px;font-weight:800;background:var(--surface2);bo
 /* المقاعد */
 .seats{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
 .seats i{width:10px;height:11px;border-radius:4px 4px 2px 2px;background:var(--c2)}
-.seats i.e{background:transparent;box-shadow:inset 0 0 0 1.5px var(--bad)}
+.seats i.e{background:transparent;box-shadow:inset 0 0 0 1.5px var(--bad)}.oneT .seats i.e{box-shadow:inset 0 0 0 1.5px var(--c0)}.cnt:empty{display:none}
 .seats.lg{gap:4px}.seats.lg i{width:14px;height:15px;border-radius:5px 5px 3px 3px}
 .srow{display:grid;grid-template-columns:118px minmax(0,1fr) 112px;gap:16px;padding:13px 0;border-top:1px solid var(--line2);align-items:start}
 .srow:first-of-type{border-top:0;padding-top:0}
@@ -1596,7 +1596,7 @@ const StudentsProject = (function(){
 
   function agg(){
     const S=DB.students,males=S.filter(isMale).length,females=S.filter(isFemale).length,genderUnknown=S.length-males-females;
-    const unis=new Set(S.map(s=>s.university).filter(Boolean));
+    const unis=new Set(S.map(s=>s.university).filter(isUni_));
     const majors=new Set(S.map(s=>s.major).filter(Boolean));
     const cities=new Set(S.map(s=>s.city).filter(Boolean));
     const parallel=S.filter(s=>String(s.admissionType).includes('موازي')).length;
@@ -1723,6 +1723,7 @@ const StudentsProject = (function(){
     if(aC('unis')){const uc=topCounts(s=>s.university,6);C.push(`<div class="panel"><h3>أكثر الجامعات تمثيلاً <span class="tag">أعلى 6</span></h3>${hbars(uc)}</div>`);}
     $('#sOvCharts').innerHTML=C.join('');
   }
+  function isUni_(v){ const t=String(v||'').trim(); return !!t&&!/^([-\d\s]+|belge|تركيا|الأردن|بكالوريا|شهادة ثانوية|طالب مدرسة|معهد)$/i.test(t); }
   let lastAc_=null;
   window.__acSync=()=>{ if(lastAc_!==null&&document.getElementById('sAcKpis')) buildAcademic(lastAc_); };
   function buildAcademic(aC){
@@ -1743,7 +1744,7 @@ const StudentsProject = (function(){
     const miss=ACT.filter(s=>!has(s.university)||!has(s.major)||!has(s.year)||!has(s.admissionType));
     if(nt&&ACT.length) nt.insertAdjacentHTML('beforeend',`<div class="panel" style="margin-bottom:14px"><h3>${ic('alert')} الطلاب النشطون على المنصة (${ACT.length}) — ${miss.length?`${miss.length} منهم بيانات أكاديمية ناقصة`:'بياناتهم الأكاديمية مكتملة'}</h3>
       ${miss.length?`<div class="tw"><table class="t"><thead><tr><th>الصندوق</th><th>الاسم</th><th>الجامعة</th><th>التخصص</th><th>السنة</th><th>نوع القبول</th></tr></thead><tbody>${miss.map(s=>`<tr><td class="num">${esc(s.box)}</td><td>${esc(s.name)}</td>${['university','major','year','admissionType'].map(k=>has(s[k])?`<td>${esc(s[k])}</td>`:'<td style="color:var(--bad)">ناقص</td>').join('')}</tr>`).join('')}</tbody></table></div><p style="font-size:.8rem;color:var(--text3);margin:8px 0 0">المنصة لا تحفظ التخصص والسنة ونوع القبول؛ تُعبّأ في تبويب «جامعيون | بيانات الطلاب» في الشيت.</p>`:''}</div>`);
-    $('#sAcUni').innerHTML=hbars(cnt(s=>s.university,8));
+    $('#sAcUni').innerHTML=hbars(cnt(s=>isUni_(s.university)?s.university:'',8));
     $('#sAcMajor').innerHTML=hbars(cnt(s=>s.major,8),{color:cssv('--gold')});
     const yc=YEARS.map(y=>({label:y,value:RG.filter(s=>String(s.year||'').trim()===y).length})).filter(x=>x.value>0);
     const yOther=RG.filter(s=>has(s.year)&&!YEARS.includes(String(s.year).trim())).length; if(yOther) yc.push({label:'أخرى',value:yOther});
@@ -2503,9 +2504,9 @@ const OrphansSchoolProject = (function(){
     const K=[];
     const lead=$('#oOvLead');
     if(lead){ const H=mode==='historical', L=[], un=a.unsponsored, cntW=arCount(a.total,['طالب','طالبان','طلاب','طالبًا']);
-      if(aK('sponsored')) L.push(`<section class="xp"><div class="big" data-go="sp:yes" style="cursor:pointer"><b class="num">${fmt(a.sponsored)}</b><span>${H?'وصلتهم دفعة في الفترة':'مكفولون'} من ${fmt(a.total)} ${ovActiveOnly?'نشطًا':'مسجّلًا'} (<bdi dir="ltr">${cov}%</bdi>)</span></div>
+      if(aK('sponsored')) L.push(`<section class="xp${H&&once_()?' oneT':''}"><div class="big" data-go="sp:yes" style="cursor:pointer"><b class="num">${fmt(a.sponsored)}</b><span>${H?'وصلتهم دفعة في الفترة':'مكفولون'} من ${fmt(a.total)} ${ovActiveOnly?'نشطًا':'مسجّلًا'} (<bdi dir="ltr">${cov}%</bdi>)</span></div>
         ${a.total<=900?seatGrid(a.sponsored,un,a.total<=120,a.sponsored+' مكفول و'+un+' غير مكفول'):ioStripPeople_(a.sponsored,un)}
-        <div class="lk"><button type="button" data-go="sp:yes"><i class="kd" style="background:var(--c2)"></i>${H?'وصلتهم دفعة':'مكفولون'} <b class="num">${fmt(a.sponsored)}</b></button><button type="button" data-go="sp:no"><i class="kd" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></i>${H?'لم تصلهم دفعة':'غير مكفولين'} <b class="num">${fmt(un)}</b></button></div></section>`);
+        <div class="lk"><button type="button" data-go="sp:yes"><i class="kd" style="background:var(--c2)"></i>${H?'وصلتهم دفعة':'مكفولون'} <b class="num">${fmt(a.sponsored)}</b></button><button type="button" data-go="sp:no"><i class="kd" style="box-shadow:inset 0 0 0 1.5px ${H&&once_()?'var(--c0)':'var(--bad)'}"></i>${H?'لم تصلهم دفعة':'غير مكفولين'} <b class="num">${fmt(un)}</b></button></div></section>`);
       if(aK('totalPaid')){
         if(H){ const g=a.periodDonationsTotal||0, nt=a.periodDonationsNet||0, fe=a.periodDonationsFee||0;
           L.push(`<section class="xp"><h2>تبرعات الفترة</h2><div class="xs">كل تبرعات المشروع بتواريخها الفعلية</div>${ioBar('ما وصل من المتبرعين',g,[{v:nt,c:'var(--c2)',l:'صافٍ بعد الرسوم'},{v:fe,c:'var(--c0)',l:FEE_LABEL}],g)}<p class="xnote"><b class="num">${fmt(a.periodDonationsCount||0)}</b> تبرعًا من <b class="num">${fmt(a.periodDonorsCount||0)}</b> متبرعًا.</p></section>`); }
@@ -2533,12 +2534,15 @@ const OrphansSchoolProject = (function(){
       F.push(kv(a.periodDonationsCount||0,'عدد التبرعات',{delta:P?dd(a.periodDonationsCount,P.n,true):'',viz:spk(Q.K,Q.v(o=>o.n),inSel_)}));
       F.push(kv(a.periodDonorsCount||0,'عدد المتبرعين',{delta:P?dd(a.periodDonorsCount,P.d.size,true):'',viz:spk(Q.K,Q.v(o=>o.d.size),inSel_)}));
       F.push(kv(a.periodStudentsPaid||0,'طلاب وصلتهم دفعة',{delta:P?dd(a.periodStudentsPaid,P.s.size,true):'',viz:spk(Q.K,Q.v(o=>o.s.size),inSel_)}));
-      F.push(kv(a.periodStarts||0,'كفالات بدأت بالفترة',{sub:a.evMode?'من سجل الكفالات في المنصة':'تاريخ البداية مسجّل لـ '+(a.withStart||0)+' من '+DB.students.length+' طالبًا',viz:mtr((a.periodStarts||0)/mxE*100,'var(--c2)')}));
-      F.push(kv(a.periodStops||0,'كفالات توقفت بالفترة',{sub:'على نفس مقياس التي بدأت',viz:mtr((a.periodStops||0)/mxE*100,'var(--bad)')}));
+      if(!once_()) F.push(kv(a.periodStarts||0,'كفالات بدأت بالفترة',{sub:a.evMode?'من سجل الكفالات في المنصة':'تاريخ البداية مسجّل لـ '+(a.withStart||0)+' من '+DB.students.length+' طالبًا',viz:mtr((a.periodStarts||0)/mxE*100,'var(--c2)')}));
+      if(!once_()) F.push(kv(a.periodStops||0,'كفالات توقفت بالفترة',{sub:'على نفس مقياس التي بدأت',viz:mtr((a.periodStops||0)/mxE*100,'var(--bad)')}));
     }else{
       if(finLabel)finLabel.textContent='أرقام أخرى';
       const Q=window.__q, lm=Q.cols[Q.cols.length-2];
-      if(a.monthlySum>0&&aK('remaining')){ const ok=lm&&lm.v>0, r=ok?lm.v/a.monthlySum*100:0; F.push(kv(Math.round(a.monthlySum),'مجموع الكفالات الشهرية ($)',{usd:1,sub:ok?`وصل للمشروع في ${MONTHS[+lm.k.slice(5,7)-1]} <b class="num">${usd(lm.v)}</b>، ما يعادل <bdi dir="ltr">${Math.round(r)}%</bdi> منها`:'للمكفولين ضمن العرض',viz:ok?mtr(r,'var(--c1)'):''})); }
+      if(once_()){ if(aK('remaining')){ const O=S.map(onceOf_).filter(o=>o.need>0), need=O.reduce((x,o)=>x+o.need,0), got=O.reduce((x,o)=>x+o.got,0), full=O.filter(o=>o.full).length;
+        if(O.length){ F.push(kv(full,'اكتمل مبلغ كفالتهم',{sub:`من ${fmt(O.length)} طالبًا. الكفالة تُدفع مرة واحدة لكل طالب`,viz:mtr(full/O.length*100)}));
+          F.push(kv(Math.round(need-got),'ينقص لإكمال الكفالات ($)',{usd:1,sub:`وصل <b><bdi dir="ltr">${usd(got)}</bdi></b> من <b><bdi dir="ltr">${usd(need)}</bdi></b>`,viz:mtr(got/need*100)})); } } }
+      else if(a.monthlySum>0&&aK('remaining')){ const ok=lm&&lm.v>0, r=ok?lm.v/a.monthlySum*100:0; F.push(kv(Math.round(a.monthlySum),'مجموع الكفالات الشهرية ($)',{usd:1,sub:ok?`وصل للمشروع في ${MONTHS[+lm.k.slice(5,7)-1]} <b class="num">${usd(lm.v)}</b>، ما يعادل <bdi dir="ltr">${Math.round(r)}%</bdi> منها`:'للمكفولين ضمن العرض',viz:ok?mtr(r,'var(--c1)'):''})); }
       if(aK('donationsCount'))F.push(kv(a.donationsCount,'عدد التبرعات الخارجية',{sub:'كل الفترات، من المنصة. الأعمدة: عدد تبرعات كل شهر',viz:spk(Q.K,Q.v(o=>o.n),()=>true)}));
     }
     const fin=$('#oOvFinKpis');if(fin){fin.innerHTML=F.concat(K).join('');countUp(fin);}
@@ -2695,6 +2699,10 @@ const OrphansSchoolProject = (function(){
     const mo_=null; if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
     ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
   }
+  /* الكفالة لمرة واحدة (الطلبة الجامعيون): مبلغ محدد يُجمع مرة، فلا شهر ولا تأخر */
+  const once_=()=>!!(DB&&DB.students&&DB.students[0]&&DB.students[0].once);
+  function onceOf_(s){ const need=n0(s.monthlyAmount), inn=n0(s.totalIn), got=Math.min(need,inn); return {need,inn,got,left:Math.max(0,need-inn),pct:need>0?got/need*100:0,full:need>0&&inn>=need-0.5}; }
+  function onceBar_(s){ const o=onceOf_(s); return o.need>0?`<div class="rw"><span>${o.full?'اكتمل مبلغ الكفالة':'وصل من مبلغ الكفالة'}</span><b><bdi>${usd(o.got)}</bdi> من <bdi>${usd(o.need)}</bdi></b></div>${mtr(o.pct)}`:''; }
   const isOrph_=s=>s.isOrphan===true||String(s.isOrphan==null?'':s.isOrphan).trim()==='نعم';
   function notOrph_(s){ return s.isOrphan===false||String(s.isOrphan==null?'':s.isOrphan).trim()==='لا'; }
   const blank_=v=>{const t=String(v==null?'':v).trim(); return t===''||t==='غير محدد'||t==='—';};
@@ -2738,7 +2746,7 @@ const OrphansSchoolProject = (function(){
         return `<td class="c ${c}${i<6?' old':''}" title="${mName(k)} ${k.slice(0,4)}: ${v>0?usd(v):c==='n'?'تأخر عن موعده المعتاد':c==='w'?(k===cur?'لم يصل بعد، والشهر لم ينته':'لم يصل تبرع'):'قبل أول تبرع مسجّل'}">${v>0?kNum(v):''}</td>`; }).join('')}<td class="ls${r.late?' bad':''}">${gapT(r)}</td></tr>`).join('')}</tbody></table>
       <div class="pmk"><span><i class="y"></i>وصل تبرع</span><span><i class="w"></i>لم يصل تبرع</span><span><i class="n"></i>تأخر عن موعده المعتاد</span><span>الرقم تحت اسم الشهر: عدد من وصلهم تبرع</span></div></section>`; }
   function renderCards(){
-    const mv=oView==='months', per=mv?25:12, vb=$('#oStView');
+    const mv=oView==='months'&&!once_(), per=mv?25:12, vb=$('#oStView'); if(vb) vb.parentNode.style.display=once_()?'none':'';
     if(vb) vb.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===oView; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.onclick=()=>{ oView=b.dataset.v; try{localStorage.setItem('oStView',oView);}catch(_){} oPage=1; renderCards(); }; });
     fillMonthSelect_(); const hasPer=!!(ovFrom||ovTo); const PM=hasPer?periodPaid_():{};
     { const f_=$('#oStFrom'), t_=$('#oStTo'); if(f_){ f_.value=ovFrom||''; t_.value=ovTo||''; }
@@ -2766,7 +2774,7 @@ const OrphansSchoolProject = (function(){
           ${s.displaced?`<div class="rw"><span>نازح/مقيم</span><b>${esc(s.displaced)}</b></div>`:''}
           ${hasPer?`<div class="rw"><span>وصل في الفترة</span><b>${(PM[String(s.box)]||{}).n||0} · ${usd((PM[String(s.box)]||{}).g||0)}</b></div>`:`<div class="rw"><span>تبرعات · وارد الصندوق</span><b>${paid} · ${usd(s.totalIn)}</b></div>`}
           <div class="rw"><span>الرصيد الحالي</span><b>${usd(s.remainingBalance)}</b></div>
-          <div class="strip">${strip}</div>
+          ${s.once?onceBar_(s):`<div class="strip">${strip}</div>`}
           ${incompleteActive_(s)?`<div class="rw" style="color:#b45309"><span>ناقص</span><b>${esc(missingOf_(s).join('، '))}</b></div>`:''}
           <div class="ft">${sc}${ac}<span class="dt num">#${esc(s.box)}</span></div></div></div>`;}).join('');
     let p=`<button ${oPage===1?'disabled':''} onclick="OrphansSchoolProject.setPage(${oPage-1})">${ic('chev')}</button>`;
@@ -2807,10 +2815,10 @@ const OrphansSchoolProject = (function(){
     Platform.openDrawer(m?'':(f?'f':''),(s.name||'؟').charAt(0),s.name,`صندوق #${esc(s.box)} · ${esc(s.city||'—')} · ${esc(s.gender||'غير محدد')}`,st,`
       <div class="ds"><h4>${ic('id')} معلومات أساسية</h4><div class="dg">${df('الاسم الثلاثي',s.name)}${df('اسم الأم',s.motherName)}${df('الجنس',s.gender)}${df('تاريخ الميلاد',s.birthdate)}${df('العمر',s.age)}${df('رقم التواصل',s.phone)}</div></div>
       <div class="ds"><h4>${ic('pin')} السكن</h4><div class="dg">${df('المدينة',s.city)}${df('نازح/مقيم',s.displaced)}</div></div>
-      <div class="ds"><h4>${ic('cap')} الصحة والتعليم</h4><div class="dg">${df('الحالة الصحية',s.healthStatus)}${df('الصف الدراسي',s.grade)}${df('الفوج',s.cohort)}</div></div>
-      <div class="ds"><h4>${ic('heart')} الكفالة</h4><div class="dg">${df('هل مكفول',s.sponsored===true?'نعم':(s.sponsored||'—'))}${df('تاريخ بدء الكفالة',s.sponsorStart)}${df('تاريخ إيقاف الصندوق',s.stopDate)}${s.boxLink?`<div class="df full"><div class="k">رابط الصندوق</div><div class="vv"><a href="${esc(s.boxLink)}" target="_blank" rel="noopener">${ic('link')} فتح</a></div></div>`:''}</div></div>
-      <div class="ds"><h4>${ic('cal')} التبرعات الخارجية حسب الشهر — ${DB.year||''}</h4><div class="dms">${cells}</div></div>
-      <div class="ds"><h4>${ic('trend')} بيانات المنصة (تلقائي)</h4><div class="dg">${df('حالة حساب المستفيد',isActiveStudent(s)?'نشط':'غير نشط')}${df('حالة الكفالة (نص المنصة)',s.platformStatus)}${df('اسم الراعي',s.sponsorName)}${df('قيمة الكفالة الشهرية',n0(s.monthlyAmount)?usd(s.monthlyAmount):'—')}${df('إجمالي الوارد إلى الصندوق',usd(s.totalIn))}${df('إجمالي الصادر من الصندوق',usd(s.totalPaid))}${df('الرصيد الحالي',usd(s.remainingBalance))}${n0(s.progressPct)?df('نسبة الإنجاز',s.progressPct+'%'):''}${df('يتيم',s.isOrphan===true?'نعم':s.isOrphan===false?'لا':s.isOrphan)}${df('عدد التبرعات الخارجية',s.donationsCount)}${df('آخر مزامنة',s.lastSync,true)}</div></div>
+      <div class="ds"><h4>${ic('cap')} الصحة والتعليم</h4><div class="dg">${df('الحالة الصحية',s.healthStatus)}${s.once?df('الجامعة',s.university)+df('التخصص',s.major)+df('السنة الدراسية',s.grade)+df('نوع القبول',s.admissionType):df('الصف الدراسي',s.grade)+df('الفوج',s.cohort)}</div></div>
+      <div class="ds"><h4>${ic('heart')} ${s.once?'الكفالة، لمرة واحدة':'الكفالة'}</h4><div class="dg">${s.once&&n0(s.monthlyAmount)?df('مبلغ الكفالة',usd(s.monthlyAmount))+df('وصل منه',usd(onceOf_(s).got))+df('ينقص لإكماله',onceOf_(s).full?'اكتمل':usd(onceOf_(s).left)):''}${df('هل مكفول',s.sponsored===true?'نعم':s.sponsored===false?'لا':(s.sponsored||'—'))}${df('تاريخ بدء الكفالة',s.sponsorStart)}${df('تاريخ إيقاف الصندوق',s.stopDate)}${s.boxLink?`<div class="df full"><div class="k">رابط الصندوق</div><div class="vv"><a href="${esc(s.boxLink)}" target="_blank" rel="noopener">${ic('link')} فتح</a></div></div>`:''}</div></div>
+      ${s.once?'':`<div class="ds"><h4>${ic('cal')} التبرعات الخارجية حسب الشهر — ${DB.year||''}</h4><div class="dms">${cells}</div></div>`}
+      <div class="ds"><h4>${ic('trend')} بيانات المنصة (تلقائي)</h4><div class="dg">${df('حالة حساب المستفيد',isActiveStudent(s)?'نشط':'غير نشط')}${df('حالة الكفالة (نص المنصة)',s.platformStatus)}${df('اسم الراعي',s.sponsorName)}${s.once?'':df('قيمة الكفالة الشهرية',n0(s.monthlyAmount)?usd(s.monthlyAmount):'—')}${df('إجمالي الوارد إلى الصندوق',usd(s.totalIn))}${df('إجمالي الصادر من الصندوق',usd(s.totalPaid))}${df('الرصيد الحالي',usd(s.remainingBalance))}${n0(s.progressPct)?df('نسبة الإنجاز',s.progressPct+'%'):''}${df('يتيم',s.isOrphan===true?'نعم':s.isOrphan===false?'لا':s.isOrphan)}${df('عدد التبرعات الخارجية',s.donationsCount)}${df('آخر مزامنة',s.lastSync,true)}</div></div>
       ${donationsHtml(s.box)}`);
   }
   function donationsHtml(box){
@@ -2918,7 +2926,7 @@ const OrphansSchoolProject = (function(){
   }
   function exportCSV(){
     const list=scopedStudents_();
-    const head=['رقم الصندوق','الاسم','الجنس','المدينة','الصف الدراسي','الحالة الصحية','نازح/مقيم','مكفول','نشط','يتيم','قيمة الكفالة الشهرية','عدد التبرعات','إجمالي الوارد','إجمالي الصادر','الرصيد الحالي'];
+    const head=['رقم الصندوق','الاسم','الجنس','المدينة','الصف الدراسي','الحالة الصحية','نازح/مقيم','مكفول','نشط','يتيم',once_()?'مبلغ الكفالة (مرة واحدة)':'قيمة الكفالة الشهرية','عدد التبرعات','إجمالي الوارد','إجمالي الصادر','الرصيد الحالي'];
     const rows=list.map(s=>[s.box,s.name,s.gender,s.city,s.grade,s.healthStatus,s.displaced,isSponsored(s)?'نعم':'لا',isActiveStudent(s)?'نشط':'غير نشط',s.isOrphan===true?'نعم':s.isOrphan===false?'لا':(s.isOrphan||''),s.monthlyAmount,s.donationsCount,s.totalIn,s.totalPaid,s.remainingBalance]);
     Platform.downloadCSV([head,...rows],(DB.csvName||'المستفيدون'));
   }
@@ -3388,7 +3396,7 @@ const UnifiedAdapter = (function(){
     const U=j.students||[]; const X=extraOf(j); const names={}; U.forEach(s=>{names[String(s.box)]=s.name;});
     const students=U.map(s=>{
       const P=X.snap[String(s.box)]||null;
-      return {box:s.box,name:s.name,gender:s.gender,city:s.city,age:s.age,birthdate:s.birthdate,
+      return {once:true,box:s.box,name:s.name,gender:s.gender,city:s.city,age:s.age,birthdate:s.birthdate,
         grade:s.year||'',healthStatus:'',displaced:'',isActive:P?P.active:s.isActive===true,platformStatus:P?(P.active?'نشط':'غير نشط'):(s.platformStatus||''),
         sponsored:P?P.sponsored:false,sponsorName:P?P.sponsor:'',sponsorStart:s.sponsorStart||'',stopDate:s.sponsorStop||'',
         monthlyAmount:P?P.monthly:0,totalIn:P?P.inn:n0(s.totalIn),totalPaid:P?P.out:n0(s.totalPaid),remainingBalance:P?P.bal:n0(s.balance),progressPct:0,
