@@ -692,6 +692,79 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
   #oOvFinKpis,#oFinKpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kpi.kv{padding:12px}.kv .vr{flex-wrap:wrap;gap:2px 8px}.kv .vr .v{font-size:1.35rem}
   .rw{grid-template-columns:78px minmax(0,1fr) 88px;gap:8px}.pyr{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}
 }
+/* ================= الشريط الجانبي والتنقّل ================= */
+.sidebar{width:256px;flex-basis:256px;transition:width .22s ease,flex-basis .22s ease}
+.sb-brand{padding:14px 14px 12px}.sb-label{display:none}
+.sb-grp{font-size:.78rem;letter-spacing:0;color:var(--text2);padding:14px 20px 6px;border-top:0;margin-top:0}
+.sb-proj{padding:9px 12px;min-height:54px;position:relative}.sb-tx b{font-size:.93rem}.sb-tx small{font-size:.76rem;color:var(--text2)}
+.sb-short{display:none}
+.sb-ic{width:38px;height:38px;border:0}
+.sb-proj.active{background:var(--brandsoft)}.sb-proj.active .sb-ic:not(.has-thumb){background:var(--brand)!important;color:#fff!important}
+.sb-proj:focus-visible,.sb-tool:focus-visible,.sb-collapse-btn:focus-visible,.bnav button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.sb-collapse-btn{width:38px;height:38px;border:0;background:transparent}.sb-collapse-btn svg{width:20px;height:20px}
+.sb-set{margin-top:auto;border-top:1px solid var(--line);padding:8px 10px 0}.sb-set+.sb-tools{margin-top:0;border-top:0;padding-top:0}
+.sb-tool{min-height:44px}.sb-tool .sw{margin-inline-start:auto;width:36px;height:21px;border-radius:11px;background:var(--c0);position:relative;flex:none;transition:background .15s}
+.sb-tool .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+.sb-tool .sw.on{background:var(--c2)}.sb-tool .sw.on::after{inset-inline-start:18px}
+.sb-rail{display:none!important}
+[data-theme=dark] .sb-proj.active .sb-tx b,[data-theme=dark] .sb-proj.active .sb-short,[data-theme=dark] .bnav button.on{color:var(--text)!important}[data-theme=dark] .bnav button.on::before{background:var(--text)}
+.bnav{display:none}
+@media(min-width:981px){
+  .app-shell:not(.collapsed) .sb-foot{position:sticky;bottom:0;background:var(--surface);z-index:2;margin-top:auto}
+  .app-shell:not(.collapsed):not(.share) .sb-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-top:1px solid var(--line);padding:6px 8px 8px}
+  .app-shell:not(.collapsed) .sb-foot .sb-set,.app-shell:not(.collapsed):not(.share) .sb-foot .sb-tools{display:contents!important}
+  .app-shell:not(.collapsed) .sb-foot #x965Btn{grid-column:1/-1;min-height:40px}
+  .app-shell:not(.collapsed) .sb-foot .sb-tool:not(#x965Btn){flex-direction:column;gap:3px;font-size:.76rem;padding:7px 2px;text-align:center;min-height:48px}
+  .app-shell:not(.collapsed) .sb-foot .sb-tool:not(#x965Btn) .lg{display:none}.app-shell:not(.collapsed) .sb-foot .sb-tool:not(#x965Btn) .sm{display:inline!important}
+  .app-shell:not(.collapsed) .sb-proj{min-height:48px;padding-block:6px}.sb-grp{padding:10px 20px 4px}
+  .collapsed .sb-foot{margin-top:auto}
+  /* مطوي: أيقونة واسم قصير لكل مشروع بدل الاختفاء */
+  .app-shell.collapsed .sidebar{flex-basis:88px!important;width:88px!important;max-width:88px!important;min-width:88px!important;opacity:1;border-color:var(--line);pointer-events:auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .collapsed .sb-brand{padding:12px 0;justify-content:center}.collapsed .sb-brand .mk,.collapsed .sb-brand .t{display:none}
+  .collapsed .sb-collapse-btn{margin:0;width:56px;height:42px;background:var(--bg2)}
+  .collapsed .sb-grp{height:1px;padding:0;margin:8px 18px;background:var(--line);font-size:0;overflow:hidden}
+  .collapsed .sb-grp:first-child{display:none}
+  .collapsed .sb-proj .sb-ic{width:32px;height:32px}.collapsed .sb-proj{flex-direction:column;gap:3px;padding:6px 2px;min-height:0;margin:2px 7px;width:calc(100% - 14px);text-align:center}
+  .collapsed .sb-tx{display:none}.collapsed .sb-short{display:block;font-size:.78rem;font-weight:700;line-height:1.2;color:var(--text)}
+  .collapsed .sb-proj.active .sb-short{color:var(--brand)}
+  .collapsed .sb-tool{flex-direction:column;gap:3px;padding:8px 0;font-size:.72rem;text-align:center;justify-content:center}
+  .collapsed .sb-tool .sw{margin:0}.collapsed .sb-tool .lg{display:none}.sb-tool .sm{display:none}.collapsed .sb-tool .sm{display:inline}
+  .collapsed .sb-set,.collapsed .sb-tools{padding-inline:6px}
+  .topbar2 .pname{max-width:none}
+}
+@media(max-width:980px){
+  .sb-tool .sm{display:none}
+  .app-shell:not(.share) .menu-btn{display:none}
+  .app-shell:not(.share) #bellBtn{display:none}
+  .top-proj{flex:1;max-width:none!important}.topbar2 .pname{max-width:none!important;font-size:1.02rem!important}
+  .topbar2{padding:8px 14px}.src{display:none}
+  .main-col{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .share .main-col{padding-bottom:0}
+  /* القائمة لوحة تصعد من الأسفل، ضمن مدى الإبهام */
+  .app-shell .sidebar,.app-shell.collapsed .sidebar{top:auto;bottom:0;right:0;left:0;width:100%!important;max-width:none!important;height:auto;max-height:86dvh;border:0;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);visibility:hidden;padding-bottom:calc(10px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+  .app-shell .sidebar.open{transform:none;visibility:visible}
+  .sb-brand{position:sticky;top:0;background:var(--surface);z-index:3;padding:14px 18px 10px;border:0}.sb-brand .mk{display:none}.sb-brand .t{font-size:1.1rem}
+  .sb-close{width:44px;height:44px;border:0;background:var(--bg2);font-size:1.1rem}
+  #sbProjects{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}
+  #sbProjects .sb-grp{grid-column:1/-1;padding:8px 4px 0}#sbProjects .sb-grp:first-child{display:none}.sb-proj[data-proj=edu]{grid-column:1/-1}
+  .page-nav button svg{display:none}.page-nav button{padding:9px 13px!important;min-height:44px}
+  .xh>.btn[onclick*="refresh"],.phead>.btn[onclick*="refresh"]{display:none}
+  .toolbar.ff .fmore{flex:1 1 40%;justify-content:center}.toolbar.ff .cnt{flex:1 1 40%!important}.toolbar.ff .pd{order:3}.toolbar.ff>select{order:2;flex:1 1 40%!important;width:auto!important;min-width:0!important}
+  .sb-proj{margin:0;width:100%;min-height:62px;border:1px solid var(--line);padding:9px 10px;gap:9px}.sb-proj.active{border-color:var(--brand)}
+  .sb-proj .sb-tx b{white-space:normal;font-size:.88rem;line-height:1.35}.sb-proj .sb-tx small{display:none}
+  .sb-ic{width:34px;height:34px}
+  .sb-set,.sb-tools{padding-inline:14px}.sb-tool{min-height:48px;font-size:.92rem}
+  .app-shell:not(.share) .bnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;z-index:900;background:var(--surface);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+  .bnav button{border:0;background:none;font:inherit;font-size:.78rem;font-weight:700;color:var(--text2);display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;min-height:56px;cursor:pointer;position:relative;border-radius:12px}
+  .bnav svg{width:22px;height:22px}.bnav button.on{color:var(--brand)}.bnav button.on::before{content:"";position:absolute;top:-4px;width:34px;height:3px;border-radius:0 0 3px 3px;background:var(--brand)}
+  .bnav .bg{position:absolute;top:3px;inset-inline-start:calc(50% + 5px);min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:.7rem;display:none;align-items:center;justify-content:center;padding:0 4px}
+  .toast{bottom:88px}#rvFab{bottom:88px!important}
+}
+@media print{.bnav{display:none!important}}
+/* الفلاتر الإضافية مطوية خلف زر واحد */
+.fmore{display:inline-flex;align-items:center;gap:7px}.fmore b{background:var(--brand);color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:.74rem;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.toolbar.ff:not(.fopen)>select:not(.has){display:none}
+.toolbar.ff>select.has{border-color:var(--brand);font-weight:700}
 </style>
 </head>
 <body>
@@ -723,16 +796,20 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
 <div class="app-shell" id="appShell" style="display:none">
   <div class="sb-overlay" id="sbOverlay"></div>
   <aside class="sidebar" id="sidebar">
-    <div class="sb-brand"><div class="mk">♥</div><div class="t">منصّة المشاريع<small>إدارة إنسانية</small></div>
-      <button class="sb-collapse-btn" id="sbCollapseBtn" type="button" title="طي الشريط" aria-label="طي الشريط" onclick="Platform.collapseSidebar()">‹</button>
-      <button class="sb-close" id="sbClose" title="إغلاق">✕</button></div>
+    <div class="sb-brand"><div class="mk">♥</div><div class="t">مشاريع التعليم</div>
+      <button class="sb-collapse-btn" id="sbCollapseBtn" type="button" title="تصغير القائمة" aria-label="تصغير القائمة"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+      <button class="sb-close" id="sbClose" title="إغلاق" aria-label="إغلاق القائمة">✕</button></div>
     <div class="sb-share-label" id="sbShareLabel" style="display:none"></div>
     <div class="sb-label" id="sbProjLabel">المشاريع</div>
     <div id="sbProjects"></div>
+    <div class="sb-foot"><div class="sb-set">
+      <button class="sb-tool" type="button" id="x965Btn" role="switch"></button>
+      <button class="sb-tool themeBtn" type="button" title="الوضع الليلي"></button>
+    </div>
     <div class="sb-tools" id="sbTools" style="display:none">
       <button class="sb-tool" id="shareBtn"></button>
       <button class="sb-tool danger" id="logoutBtn"></button>
-    </div>
+    </div></div>
   </aside>
   <button type="button" class="sb-rail" id="sbRail" title="فتح شريط المشاريع" aria-label="فتح شريط المشاريع" onclick="Platform.expandSidebar()">› المشاريع</button>
 
@@ -746,14 +823,13 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
       <nav class="page-nav" id="pageNav"></nav>
       <div class="top-actions">
         <button type="button" class="ib" id="bellBtn" title="التنبيهات" onclick="Alerts.open()" style="position:relative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;inset-inline-start:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:.7rem;font-weight:800;align-items:center;justify-content:center;padding:0 4px"></span></button>
-        <button type="button" class="btn" id="x965Btn" title="تحسب حملة 965 (تدعم الطفولة المكسورة) ضمن مبالغ الداشبورد أو لا" style="font-size:.8rem;padding:5px 10px"></button>
         <span class="src" id="srcBadge"></span>
         <button class="ib" id="refreshBtn" title="تحديث البيانات"></button>
-        <button class="ib themeBtn" title="الوضع الليلي"></button>
       </div>
     </div>
     <main class="wrap proj-host" id="projectHost"></main>
   </div>
+  <nav class="bnav" id="bnav" aria-label="التنقّل الرئيسي"></nav>
 </div>
 
 <!-- ============ DRAWER (shared) ============ -->
@@ -844,6 +920,7 @@ const ICON={
   percent:'<path d="M19 5L5 19M7.5 8a1.5 1.5 0 100-3 1.5 1.5 0 000 3M16.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3"/>',
   calc:'<path d="M5 2h14v20H5zM8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h4M8 18h.01M12 18h.01"/>',
   sun:'<path d="M12 17a5 5 0 100-10 5 5 0 000 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',
+  filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
   moon:'<path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/>',
   refresh:'<path d="M3 12a9 9 0 0115-6.7L21 8M21 3v5h-5M21 12a9 9 0 01-15 6.7L3 16M3 21v-5h5"/>',
   walk:'<path d="M13 4a1.5 1.5 0 100-3 1.5 1.5 0 000 3M9 21l2-5 2-3-1-4 4 2 2 1M11 13l-2-2-2 5"/>',
@@ -1044,6 +1121,14 @@ function kpi(tone,icon,val,lbl,sub,pill,go){
 }
 /* فلتر التاريخ الموحّد: سهمان للتنقّل + لوحة أشهر. القيم تبقى في حقلي التاريخ الأصليين فلا يتغيّر أي حساب. */
 function periodChips(f,t,hub,key){return `<span class="pd" data-f="${f}" data-t="${t}"${hub!=null?` data-hub="${hub}" data-key="${key}"`:''}></span>`;}
+/* زر «تصفية» واحد بدل صف طويل من القوائم؛ ما اختير يبقى ظاهرًا */
+function foldFilters(){ document.querySelectorAll('.toolbar').forEach(t=>{ const S=[...t.children].filter(x=>x.tagName==='SELECT'); if(S.length<3) return;
+  let b=t.querySelector(':scope>.fmore');
+  if(!b){ t.classList.add('ff'); b=document.createElement('button'); b.type='button'; b.className='btn fmore'; const a=t.querySelector(':scope>input'); a?a.after(b):t.prepend(b);
+    b.onclick=()=>{ t.classList.toggle('fopen'); b.dataset.n=''; foldFilters(); }; }
+  let n=0; S.forEach(x=>{ const h=!!x.value&&x.style.display!=='none'; if(x.classList.contains('has')!==h) x.classList.toggle('has',h); if(h) n++; });
+  const o=t.classList.contains('fopen'), k=n+'|'+o; if(b.dataset.n!==k){ b.dataset.n=k; b.setAttribute('aria-expanded',String(o)); b.innerHTML=ic('filter')+(o?'إخفاء التصفية':'تصفية')+(n?` <b>${n}</b>`:''); } }); }
+document.addEventListener('change',()=>setTimeout(foldFilters,0));
 const PD=(()=>{
   const p2=n=>String(n).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
   const today=()=>iso(new Date()), last=(y,m)=>new Date(y,m,0).getDate(), Y=d=>+d.slice(0,4), M=d=>+d.slice(5,7), DD=d=>+d.slice(8,10);
@@ -1089,7 +1174,7 @@ const PD=(()=>{
     w.innerHTML=`<button type="button" class="st pv" aria-label="الفترة السابقة" title="${pv?esc(label(pv[0],pv[1])[0]):''}"${pv?'':' disabled'}>›</button><button type="button" class="mn" aria-haspopup="dialog" aria-expanded="false">${ic('cal')}<span><b>${esc(L[0])}</b>${L[1]?`<small>${esc(L[1])}</small>`:''}</span></button><button type="button" class="st nx" aria-label="الفترة التالية" title="${nx?esc(label(nx[0],nx[1])[0]):''}"${nx?'':' disabled'}>‹</button>`;
   }
   function sync(){ document.querySelectorAll('.pd').forEach(paintCtl);
-    document.querySelectorAll('.mcx:not([data-s])').forEach(x=>{ if(!x.offsetParent) return; x.dataset.s='1'; x.scrollLeft=-x.scrollWidth; });
+    foldFilters(); document.querySelectorAll('.mcx:not([data-s])').forEach(x=>{ if(!x.offsetParent) return; x.dataset.s='1'; x.scrollLeft=-x.scrollWidth; });
     /* تحديث البيانات في الخلفية يعيد رسم الصفحة: ننقل اللوحة المفتوحة إلى الزر الجديد بدل إغلاقها */
     if(st&&!st.w.isConnected){ const w=document.querySelector(`.pd[data-f="${st.w.dataset.f}"]`), k=st.w.dataset.key; if(!w){ st=null; return; } w.append(...st.w.querySelectorAll('.pdbk,.pdp')); st.w=w; if(!k) w.dataset.key=''; } }
   let st=null;   /* {w,year,a,z,f,t} */
@@ -3916,7 +4001,7 @@ const Alerts=(function(){
 
   function badge(){
     compute(); const n=count(); if(n===lastBadge) return; lastBadge=n;
-    const b=document.getElementById('bellBadge'); if(b){ b.textContent=n>9?'9+':n; b.style.display=n?'flex':'none'; }
+    const b=document.getElementById('bellBadge'); if(b){ b.textContent=n>9?'9+':n; b.style.display=n?'flex':'none'; const c=document.getElementById('bnBadge'); if(c){ c.textContent=b.textContent; c.style.display=b.style.display; } }
     try{ if(navigator.setAppBadge){ n?navigator.setAppBadge(n):navigator.clearAppBadge(); } }catch(_){}
     deviceNotify();
   }
@@ -4022,7 +4107,7 @@ const Alerts=(function(){
 (function(){
   const KEY='dash_x965'; try{ window.__x965=localStorage.getItem(KEY)==='1'; }catch(_){ window.__x965=false; }
   const paintBtn=()=>{ const b=document.getElementById('x965Btn'); if(!b) return; const x=window.__x965;
-    b.innerHTML=`حملة 965: <b>${x?'غير محسوبة':'محسوبة'}</b>`; b.style.background=x?'var(--warnsoft)':'var(--oksoft)'; b.style.borderColor=x?'var(--warn)':'var(--ok)'; };
+    b.setAttribute('aria-checked',String(!x)); b.title='حملة 965 (تدعم الطفولة المكسورة): '+(x?'غير محسوبة في الأرقام':'محسوبة في الأرقام'); b.innerHTML=`<span class="lg">احتساب حملة 965</span><span class="sw${x?'':' on'}"></span><span class="sm">حملة 965</span>`; };
   window.toggle965=function(){ window.__x965=!window.__x965; try{ localStorage.setItem(KEY,window.__x965?'1':'0'); }catch(_){}
     paintBtn(); try{ EducationHub.recalc(); }catch(_){}
     const cur=document.querySelector('.sb-proj.active'); if(cur&&Platform.openProject) Platform.openProject(cur.dataset.proj);
@@ -4159,7 +4244,7 @@ const ReviewTour=(function(){
   }
   async function goProject(s){
     const pid=s.project;
-    const target=()=>{ const open=$('#sidebar')?.classList.contains('open'); if(mobile()&&!open) return $('#menuBtn'); return document.querySelector('.sb-proj[data-proj="'+pid+'"]'); };
+    const target=()=>{ const open=$('#sidebar')?.classList.contains('open'); if(mobile()&&!open) return $('#bnMenu')&&$('#bnMenu').offsetParent!==null?$('#bnMenu'):$('#menuBtn'); return document.querySelector('.sb-proj[data-proj="'+pid+'"]'); };
     const after=async()=>{ await waitFor(()=>curProject()===pid&&($('#oOvKpis')||$('#ecFrom')||$('#projectHost .page.active')),20000); await W(900); setPeriod(); await W(1200); };
     if(curProject()===pid){ await after(); return run(idx+1); }
     curTarget=target; showCard(`${prog()}<h4>${s.title}</h4><p>${s.text}</p><div class="row"><button class="gh" id="rvDo">افتحيه لي</button><button class="gh" id="rvSkip">تخطّي</button></div>`);
@@ -4415,6 +4500,7 @@ const Platform = (function(){
     const t=p&&p.thumb; if(!t) return '';
     try{ return new URL(t, location.href).href; }catch(_){ return t; }
   }
+  const SHORT_={edu:'الملخص',children:'الطفولة',students:'الجامعيون',school:'ملهم',school_gaza:'غزة',campaigns:'الحملات',school_fahd:'فهد',school_arsal:'عرسال'};
   function buildSidebar(){
     let lastGrp='';
     $('#sbProjects').innerHTML=PROJECTS.map(p=>{
@@ -4423,17 +4509,19 @@ const Platform = (function(){
       const avatar=thumb
         ? `<img class="sb-thumb" src="${esc(thumb)}" alt="${esc(p.name||'')}" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentElement&&this.parentElement.classList.remove('has-thumb')">`
         : ic(p.icon);
-      return `${grp}<button class="sb-proj" data-proj="${p.id}" onclick="Platform.openProject('${p.id}')">
+      return `${grp}<button class="sb-proj" data-proj="${p.id}" title="${esc(p.name)}" onclick="Platform.openProject('${p.id}')">
         <span class="sb-ic${thumb?' has-thumb':''}" style="background:${p.accent}22;color:${p.accent}">${avatar}</span>
-        <span class="sb-tx"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span></button>`;
+        <span class="sb-tx"><b>${esc(p.name.replace(/^مشروع /,''))}</b><small>${esc(p.sub)}</small></span><span class="sb-short">${SHORT_[p.id]||esc(p.name)}</span></button>`;
     }).join('');
     $('#sbTools').style.display='block';
-    $('#shareBtn').innerHTML=ic('share')+' مشاركة لوحة';
-    $('#logoutBtn').innerHTML=ic('logout')+' تسجيل الخروج';
+    $('#shareBtn').innerHTML=ic('share')+'<span class="lg">مشاركة لوحة</span><span class="sm">مشاركة</span>';
+    $('#logoutBtn').innerHTML=ic('logout')+'<span class="lg">تسجيل الخروج</span><span class="sm">خروج</span>';
+    const bn=$('#bnav'); if(bn){ bn.innerHTML=[['edu','gauge','الملخص'],['menu','building','المشاريع'],['campaigns','wallet','الحملات'],['bell','','التنبيهات']].map(([k,i,l])=>`<button type="button" data-k="${k}"${k==='menu'?' id="bnMenu" aria-haspopup="dialog"':''}>${k==='bell'?$('#bellBtn svg').outerHTML+'<span class="bg" id="bnBadge"></span>':ic(i)}<span>${l}</span></button>`).join('');
+      bn.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const k=b.dataset.k; if(k==='menu') return expandSidebar(); if(k==='bell') return Alerts.open(); window.scrollTo(0,0); openProject(k); }; }
   }
   function setTopProjectChrome_(proj,suffix){
     const nameEl=$('#topProjectName'), thumbEl=$('#topProjectThumb');
-    if(nameEl) nameEl.textContent=(proj.name||'—')+(suffix||'');
+    if(nameEl) nameEl.textContent=(proj.name||'—').replace(/^مشروع /,'')+(suffix||'');
     if(thumbEl){
       const thumb=projectThumbUrl_(proj);
       if(thumb){
@@ -4646,7 +4734,8 @@ const Platform = (function(){
     const proj=PROJECTS.find(p=>p.id===id);if(!proj)return;
     if(window.__uaObs){try{window.__uaObs.disconnect();}catch(_){} window.__uaObs=null;}   /* إيقاف تعديل المصطلحات الخاص بمشروع الأطفال */
     currentProject=proj;window.__projMeta=proj.meta||null;currentModule=proj.module();
-    $$('#sbProjects .sb-proj').forEach(b=>b.classList.toggle('active',b.dataset.proj===id));
+    $$('#sbProjects .sb-proj').forEach(b=>{ const on=b.dataset.proj===id; b.classList.toggle('active',on); on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'); });
+    $$('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.k===id||(b.dataset.k==='menu'&&id!=='edu'&&id!=='campaigns')));
     if(isMobile())closeSidebar();
     setTopProjectChrome_(proj);
     document.documentElement.style.setProperty('--brand',proj.accent);
@@ -4685,6 +4774,7 @@ const Platform = (function(){
   function goPage(id){
     $$('#projectHost .page').forEach(p=>p.classList.toggle('active',p.dataset.page===id));
     $$('#pageNav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+    { const nv=$('#pageNav'), an=nv&&nv.querySelector('.active'); if(an){ const x=an.getBoundingClientRect(), y=nv.getBoundingClientRect(); nv.scrollLeft+=x.left+x.width/2-y.left-y.width/2; } }
     window.scrollTo({top:0,behavior:'smooth'});
     if(currentModule&&typeof currentModule.onPageShow==='function'){
       try{currentModule.onPageShow(id);}catch(_){}
@@ -4714,7 +4804,7 @@ const Platform = (function(){
   }
 
   /* ============ الثيم ============ */
-  function applyTheme(t){document.documentElement.setAttribute('data-theme',t);$$('.themeBtn').forEach(b=>b.innerHTML=ic(t==='dark'?'sun':'moon'));try{localStorage.setItem('cd_theme',t);}catch(_){}}
+  function applyTheme(t){document.documentElement.setAttribute('data-theme',t);$$('.themeBtn').forEach(b=>b.innerHTML=ic(t==='dark'?'sun':'moon')+(b.classList.contains('sb-tool')?`<span class="lg">${t==='dark'?'الوضع الفاتح':'الوضع الليلي'}</span><span class="sm">${t==='dark'?'فاتح':'ليلي'}</span>`:''));try{localStorage.setItem('cd_theme',t);}catch(_){}}
   function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme');applyTheme(cur==='dark'?'light':'dark');
     // re-render current project to refresh chart colors
     if(currentModule){const res=currentModule.render($('#projectHost'),sharePerm);buildPageNav(res.pages,res.alertCount);}}
@@ -4728,13 +4818,13 @@ const Platform = (function(){
     if(rb){ rb.innerHTML=ic('refresh');
       rb.onclick=async()=>{
         if(!currentProject)return;
-        toast('جارٍ التحديث…');
+        toast('جارٍ التحديث…'); if(currentProject.id==='edu') return EducationHub.refresh();
         await refreshProjectBackground_(currentProject,{silent:false});
       }; }
     const mb=$('#menuBtn'); if(mb){ mb.innerHTML=ic('menu'); mb.onclick=toggleSidebar; }
     const scb=$('#sbCollapseBtn');
     if(scb){
-      scb.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); if(isMobile()) closeSidebar(); else setSidebarCollapsed_(true); };
+      scb.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); toggleSidebar(); };
     }
     const rail=$('#sbRail');
     if(rail){ rail.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); setSidebarCollapsed_(false); }; }
@@ -4748,7 +4838,7 @@ const Platform = (function(){
   function isMobile(){return window.innerWidth<=980;}
   function setSidebarCollapsed_(on,skipStore){
     const shell=$('#appShell'); if(!shell) return;
-    shell.classList.toggle('collapsed',!!on);
+    shell.classList.toggle('collapsed',!!on); const cb=$('#sbCollapseBtn'); if(cb){ cb.title=on?'توسيع القائمة':'تصغير القائمة'; cb.setAttribute('aria-label',cb.title); cb.setAttribute('aria-expanded',String(!on)); }
     if(!skipStore){ try{ localStorage.setItem('cd_sidebar_collapsed',on?'1':'0'); }catch(_){} }
   }
   function collapseSidebar(){ if(isMobile()) closeSidebar(); else setSidebarCollapsed_(true); }
@@ -4836,7 +4926,7 @@ const Platform = (function(){
     $('#shareGate').style.display='none';$('#loginScreen').style.display='none';
     $('#appShell').style.display='flex';
     // hide admin-only chrome
-    $('#sidebar').classList.add('share-mode');
+    $('#sidebar').classList.add('share-mode'); $('#appShell').classList.add('share');
     $('#sbProjects').style.display='none';$('#sbTools').style.display='none';
     $('#shareBtn').style.display='none';$('#logoutBtn').style.display='none';
     const proj=PROJECTS.find(p=>p.id===cfg.p);if(!proj){return;}
