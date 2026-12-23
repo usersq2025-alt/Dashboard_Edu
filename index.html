@@ -624,6 +624,12 @@ button.iob{cursor:pointer}
 .rk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;font-size:.86rem}.rk .b{grid-column:1/-1;height:9px;border-radius:4px;overflow:hidden}.rk .b i{display:block;height:100%;border-radius:4px;min-width:2px}.rk span{color:var(--text2);font-size:.78rem}
 summary.rk{cursor:pointer;list-style:none}summary.rk::-webkit-details-marker{display:none}summary.rk>b:first-child::before{content:"‹ ";color:var(--text2)}details[open]>summary.rk>b:first-child::before{content:"⌄ "}
 .dh .avl:empty{display:none}
+.lead .lk{gap:10px}.lead .lk button{min-height:42px;padding:0 13px;border:1px solid var(--line);border-radius:10px}.lead .lk button::after{content:"";width:6px;height:6px;border:solid var(--text3);border-width:0 0 1.6px 1.6px;transform:rotate(45deg);margin-inline-start:3px}.lead .lk button:hover{text-decoration:none;border-color:var(--text3)}
+.nml input{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin-bottom:8px}
+.nml [data-box]{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 2px;font:inherit;color:var(--text);background:none;border:0;border-bottom:1px solid var(--line);text-align:start;cursor:pointer}
+.nml [data-box]:hover{background:var(--surface2)}.nml [data-box]>span{flex:1;min-width:0}.nml [data-box] span b{display:block;font-size:.95rem}.nml small{display:block;color:var(--text2);font-size:.8rem;margin-top:2px}
+.nml em{font-style:normal;font-size:.8rem;color:var(--text2);max-width:42%}.nml em.no{color:var(--bad)}.nml em.ok{color:var(--c2)}.nml [data-box]>svg{width:15px;height:15px;flex:none;color:var(--text3)}.nml .more{width:100%;margin-top:14px;justify-content:center}.nml p{color:var(--text2);padding:18px 0}
+.dh .bk{display:block;font:inherit;font-size:.86rem;font-weight:700;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:9px;min-height:36px;padding:0 13px;margin-bottom:14px;cursor:pointer}
 .kt{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 @media(max-width:1180px) and (min-width:721px){.crow{grid-template-columns:minmax(120px,1.1fr) minmax(130px,1fr) minmax(0,1.2fr) 92px 74px}.crow .h{display:none}}
 @media(max-width:720px){
@@ -722,7 +728,7 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
 @media(max-width:720px){
   .toolbar .pd,.xper .pd{width:100%}.pd .mn{flex:1}.xper .btn{margin-inline-start:0!important}
   .pdbk{display:block;position:fixed;inset:0;background:rgba(10,18,15,.45);z-index:90}
-  .pdp{position:fixed;top:auto;bottom:0;left:0;right:0;inset-inline:0;width:100%;max-width:none;border-radius:18px 18px 0 0;grid-template-columns:1fr;z-index:91;max-height:88vh;overflow:auto}
+  .pdp{position:fixed;top:auto;bottom:0;left:0;right:0;inset-inline:0;width:100%;max-width:none;border-radius:18px 18px 0 0;grid-template-columns:1fr;z-index:91;max-height:88vh;overflow:auto;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
   .pdp .ps{flex-direction:row;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line2);gap:4px}.pdp .ps button{padding:9px 12px;background:var(--surface);border:1px solid var(--line)}.pdp .ps button.on{background:var(--brand)}
   .wf{grid-template-columns:minmax(0,1fr) auto 44px;gap:4px 10px}.wf .wt{grid-column:1/-1;grid-row:2;height:14px}
   #oOvFinKpis,#oFinKpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kpi.kv{padding:12px}.kv .vr{flex-wrap:wrap;gap:2px 8px}.kv .vr .v{font-size:1.35rem}
@@ -2169,6 +2175,7 @@ const OrphansSchoolProject = (function(){
     const allowPage=id=>!perm||!perm.pages||perm.pages.includes(id);
     const allowKpi=id=>!perm||!perm.kpis||perm.kpis.includes(id);
     const allowChart=id=>!perm||!perm.charts||perm.charts.includes(id);
+    namesOk_=allowPage('students');
     /* إن كان النشطون أقل من 20% من المسجّلين (حال فهد الراعي/عرسال في المنصة) فالافتراضي «إجمالي الطلاب»
        حتى لا تُعرض المدرسة كأن فيها طالبَين فقط. */
     lowActive_=DB.students.length>0 && (DB.students.filter(isActiveStudent).length/DB.students.length)<0.2;
@@ -2496,7 +2503,7 @@ const OrphansSchoolProject = (function(){
     const K=[];
     const lead=$('#oOvLead');
     if(lead){ const H=mode==='historical', L=[], un=a.unsponsored, cntW=arCount(a.total,['طالب','طالبان','طلاب','طالبًا']);
-      if(aK('sponsored')) L.push(`<section class="xp"><div class="big"><b class="num">${fmt(a.sponsored)}</b><span>${H?'وصلتهم دفعة في الفترة':'مكفولون'} من ${fmt(a.total)} ${ovActiveOnly?'نشطًا':'مسجّلًا'} (<bdi dir="ltr">${cov}%</bdi>)</span></div>
+      if(aK('sponsored')) L.push(`<section class="xp"><div class="big" data-go="sp:yes" style="cursor:pointer"><b class="num">${fmt(a.sponsored)}</b><span>${H?'وصلتهم دفعة في الفترة':'مكفولون'} من ${fmt(a.total)} ${ovActiveOnly?'نشطًا':'مسجّلًا'} (<bdi dir="ltr">${cov}%</bdi>)</span></div>
         ${a.total<=900?seatGrid(a.sponsored,un,a.total<=120,a.sponsored+' مكفول و'+un+' غير مكفول'):ioStripPeople_(a.sponsored,un)}
         <div class="lk"><button type="button" data-go="sp:yes"><i class="kd" style="background:var(--c2)"></i>${H?'وصلتهم دفعة':'مكفولون'} <b class="num">${fmt(a.sponsored)}</b></button><button type="button" data-go="sp:no"><i class="kd" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></i>${H?'لم تصلهم دفعة':'غير مكفولين'} <b class="num">${fmt(un)}</b></button></div></section>`);
       if(aK('totalPaid')){
@@ -2511,7 +2518,7 @@ const OrphansSchoolProject = (function(){
     { const nm=scopedStudents_().filter(incompleteActive_).length; const ac=scopedStudents_().filter(isActiveStudent).length; K.push(kv(nm,'نشطون ببيانات ناقصة',{go:nm?'mi:yes':null,sub:nm?`${fmt(ac-nm)} من ${fmt(ac)} بياناتهم مكتملة`:'كل بيانات النشطين مكتملة',viz:mtr(ac?(ac-nm)/ac*100:0,'var(--c2)')})); }
     if(a.hasProg&&aK('avgProgress'))K.push(kv(a.avgProgress,'متوسط نسبة الإنجاز %',{viz:mtr(a.avgProgress)}));
     $('#oOvKpis').innerHTML='';
-    const goList_=e=>{const k=e.target.closest('[data-go]'); if(!k) return; const gi=k.dataset.go.indexOf(':'), t=k.dataset.go.slice(0,gi), v=k.dataset.go.slice(gi+1); const id={sp:'#oStSponsor',g:'#oStGender',act:'#oStActive',or:'#oStOrphan',mi:'#oStMissing',gr:'#oStGrade'}[t]; Platform.goPage('students'); setTimeout(()=>{ ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(q=>{const el=$(q); if(el) el.value='';}); const el=$(id); if(el){el.value=v; el.dispatchEvent(new Event('change',{bubbles:true}));} },60); };
+    const goList_=e=>{const k=e.target.closest('[data-go]'); if(!k||k.disabled) return; const gi=k.dataset.go.indexOf(':'); openNames(k.dataset.go.slice(0,gi),k.dataset.go.slice(gi+1)); };
     ['#oOvLead','#oOvFinKpis','#oOvCharts'].forEach(q=>{const el=$(q); if(el) el.onclick=goList_;});
 
     const finLabel=$('#oOvFinLabel');
@@ -2592,7 +2599,7 @@ const OrphansSchoolProject = (function(){
     if(aC('grade')&&hasF(s=>s.grade)){ const m={}; S.forEach(s=>{const k=String(s.grade||'').trim()||'غير محدّد'; const o=m[k]=m[k]||{k,y:0,n:0}; spd(s)?o.y++:o.n++;});
       const G=Object.values(m).sort((x,y)=>(y.y+y.n)-(x.y+x.n)).slice(0,14).sort((x,y)=>(/^غير محد/.test(x.k)-/^غير محد/.test(y.k))||gradeRank(x.k)-gradeRank(y.k)), mx=Math.max(1,...G.map(g=>g.y+g.n)), w=G.filter(g=>!/^غير محد/.test(g.k)).sort((x,y)=>y.n-x.n)[0];
       C.push(`<section class="xp"><h2>${w&&w.n?`أكثر ${H2?'من لم تصلهم دفعة':'غير المكفولين'} في: ${esc(w.k)}`:'الصفوف الدراسية'}</h2><div class="lgd"><span><i class="kd" style="background:var(--c2)"></i>${H2?'وصلته دفعة':'مكفول'}</span><span><i class="kd" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></i>${H2?'لم تصله دفعة':'غير مكفول'}</span></div>
-        ${G.map(g=>`<button type="button" class="rw" ${/^غير محد/.test(g.k)?'disabled style="cursor:default"':`data-go="gr:${esc(g.k)}"`} title="${esc(g.k)}: ${g.y+g.n}، منهم ${g.y} ${H2?'وصلتهم دفعة':'مكفولون'}"><span>${esc(g.k)}</span><span class="t">${/^غير محد/.test(g.k)?`<i style="width:${(g.y+g.n)/mx*100}%;background:var(--miss)"></i>`:''}${/^غير محد/.test(g.k)?'':g.y?`<i style="width:${g.y/mx*100}%;background:var(--c2)"></i>`:''}${g.n&&!/^غير محد/.test(g.k)?`<i class="e" style="width:${g.n/mx*100}%"></i>`:''}</span><span class="e2"><b class="num">${g.n}</b> من <span class="num">${g.y+g.n}</span></span></button>`).join('')}</section>`); }
+        ${G.map(g=>`<button type="button" class="rw" data-go="gr:${g.k==='غير محدّد'?'':esc(g.k)}" title="${esc(g.k)}: ${g.y+g.n}، منهم ${g.y} ${H2?'وصلتهم دفعة':'مكفولون'}"><span>${esc(g.k)}</span><span class="t">${/^غير محد/.test(g.k)?`<i style="width:${(g.y+g.n)/mx*100}%;background:var(--miss)"></i>`:''}${/^غير محد/.test(g.k)?'':g.y?`<i style="width:${g.y/mx*100}%;background:var(--c2)"></i>`:''}${g.n&&!/^غير محد/.test(g.k)?`<i class="e" style="width:${g.n/mx*100}%"></i>`:''}</span><span class="e2"><b class="num">${g.n}</b> من <span class="num">${g.y+g.n}</span></span></button>`).join('')}</section>`); }
     if(aC('health')&&hasF(s=>s.healthStatus)){const hc=topCounts2(S,s=>s.healthStatus,8);C.push(`<section class="xp"><h2 style="margin-bottom:12px">الحالة الصحية</h2>${hbars(hc,{color:'var(--c1)'})}</section>`);}
     if(aC('displaced')&&hasF(s=>s.displaced)){
       const disp=S.filter(s=>String(s.displaced).trim()==='نازح').length;
@@ -2614,7 +2621,7 @@ const OrphansSchoolProject = (function(){
     { const A=S.filter(isActiveStudent), mm={}; A.forEach(x=>missingOf_(x).forEach(k=>mm[k]=(mm[k]||0)+1)); const uni=A.length&&A[0].university!==undefined;
       const FL=['الجنس','المدينة','العمر',uni?'السنة الدراسية':'الصف','اليتم'].concat(uni?['الجامعة','التخصص','نوع القبول']:[]).map(k=>({k,m:mm[k]||0})).sort((x,y)=>y.m-x.m);
       if(A.length&&aC('gender')) C.push(`<section class="xp"><h2>${FL[0].m?`أكثر بيان ناقص: ${FL[0].k} (${fmt(FL[0].m)} من ${fmt(A.length)})`:'بيانات النشطين مكتملة'}</h2><div class="lgd"><span><i class="kd" style="background:var(--c2)"></i>مسجّل</span><span><i class="kd" style="background:var(--miss)"></i>ناقص</span></div>
-        ${FL.map(x=>{const p=Math.round((A.length-x.m)/A.length*100); return `<button type="button" class="rw" ${x.m?'data-go="mi:yes"':'disabled style="cursor:default"'}><span>${x.k}</span><span class="t" style="background:var(--miss);border-radius:4px;overflow:hidden"><i style="width:${p}%;background:var(--c2);border-radius:0"></i></span><span class="e2"><b><bdi dir="ltr">${p}%</bdi></b>${x.m?`، ينقص ${fmt(x.m)}`:''}</span></button>`;}).join('')}</section>`); }
+        ${FL.map(x=>{const p=Math.round((A.length-x.m)/A.length*100); return `<button type="button" class="rw" ${x.m?`data-go="mi:${x.k}"`:'disabled style="cursor:default"'}><span>${x.k}</span><span class="t" style="background:var(--miss);border-radius:4px;overflow:hidden"><i style="width:${p}%;background:var(--c2);border-radius:0"></i></span><span class="e2"><b><bdi dir="ltr">${p}%</bdi></b>${x.m?`، ينقص ${fmt(x.m)}`:''}</span></button>`;}).join('')}</section>`); }
     if(ST.length) C.unshift(`<section class="xp"><h2 style="margin-bottom:14px">تركيبة ${ovActiveOnly?'النشطين':'المسجّلين'}</h2>${ST.join('')}</section>`);
     $('#oOvCharts').innerHTML=C.join('')||emptyState('trend','لا مخططات ضمن الصلاحيات','');
   }
@@ -2688,6 +2695,7 @@ const OrphansSchoolProject = (function(){
     const mo_=null; if(mo_){ mo_.onchange=()=>{ const v=mo_.value; if(!v) setPeriod_('',''); else { const y=+v.slice(0,4), m=+v.slice(5,7); setPeriod_(v+'-01', v+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); } }; }
     ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStSponsor','#oStActive','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(s=>{const el=$(s);if(el)el.oninput=el.onchange=()=>{oPage=1;renderCards();};});
   }
+  const isOrph_=s=>s.isOrphan===true||String(s.isOrphan==null?'':s.isOrphan).trim()==='نعم';
   function notOrph_(s){ return s.isOrphan===false||String(s.isOrphan==null?'':s.isOrphan).trim()==='لا'; }
   const blank_=v=>{const t=String(v==null?'':v).trim(); return t===''||t==='غير محدد'||t==='—';};
   function missingOf_(s){ const m=[]; if(blank_(s.gender)) m.push('الجنس'); if(blank_(s.city)) m.push('المدينة'); if(!(n0(s.age)>0)) m.push('العمر'); if(blank_(s.grade)) m.push(s.university!==undefined?'السنة الدراسية':'الصف');
@@ -2702,7 +2710,7 @@ const OrphansSchoolProject = (function(){
   function filterStudents(){
     const q=($('#oStSearch').value||'').trim().toLowerCase(),g=$('#oStGender').value,city=$('#oStCity').value,grade=$('#oStGrade').value,sp=$('#oStSponsor').value,act=$('#oStActive')?$('#oStActive').value:'',pay=$('#oStPay')?$('#oStPay').value:'',disp=$('#oStDisp').value,health=$('#oStHealth').value;
     return scopedStudents_().filter(s=>{if(!genderMatch(s,g))return false;if(city&&s.city!==city)return false;if(grade&&s.grade!==grade)return false;
-      {const orp=$('#oStOrphan')?$('#oStOrphan').value:''; if(orp==='yes'&&s.isOrphan!==true)return false; if(orp==='no'&&!notOrph_(s))return false; if(orp==='unknown'&&(s.isOrphan===true||notOrph_(s)))return false;}
+      {const orp=$('#oStOrphan')?$('#oStOrphan').value:''; if(orp==='yes'&&!isOrph_(s))return false; if(orp==='no'&&!notOrph_(s))return false; if(orp==='unknown'&&(isOrph_(s)||notOrph_(s)))return false;}
       if(sp==='yes'&&!isSponsored(s))return false;if(sp==='no'&&isSponsored(s))return false;
       if(!activeMatch(s,act))return false;
       if($('#oStMissing')&&$('#oStMissing').value==='yes'&&!incompleteActive_(s))return false;
@@ -2765,6 +2773,31 @@ const OrphansSchoolProject = (function(){
     for(let i=1;i<=pages;i++){if(pages>7&&Math.abs(i-oPage)>2&&i!==1&&i!==pages){if(i===2||i===pages-1)p+=`<button disabled>…</button>`;continue;}p+=`<button class="${i===oPage?'active':''}" onclick="OrphansSchoolProject.setPage(${i})">${i}</button>`;}
     p+=`<button ${oPage===pages?'disabled':''} onclick="OrphansSchoolProject.setPage(${oPage+1})" style="transform:scaleX(-1)">${ic('chev')}</button>`;
     $('#oStPager').innerHTML=p;
+  }
+  /* قائمة الأسماء الجانبية: تُحسب من نفس نطاق ومعيار الرقم المضغوط، فيتطابق العدد دائمًا */
+  let namesOk_=true, NL_=null;
+  function openNames(t,v,live){
+    if(!namesOk_){ toast('الأسماء غير متاحة في هذا الرابط'); return; }
+    const H=!live&&!!(ovFrom||ovTo), PM=H?periodPaid_():{}, got=s=>H?!!PM[String(s.box)]:isSponsored(s), blankG=s=>!String(s.grade||'').trim();
+    const base=live?DB.students.filter(isActiveStudent):scopedStudents_();
+    const F={sp:s=>v==='yes'?got(s):!got(s), g:s=>genderMatch(s,v), act:s=>activeMatch(s,v), or:s=>v==='yes'?isOrph_(s):v==='no'?notOrph_(s):!(isOrph_(s)||notOrph_(s)),
+      mi:s=>isActiveStudent(s)&&(v==='yes'?missingOf_(s).length>0:missingOf_(s).includes(v)), gr:s=>v?String(s.grade||'').trim()===v:blankG(s)}[t]; if(!F) return;
+    const T={sp:v==='yes'?(H?'وصلتهم دفعة':'مكفولون'):(H?'لم تصلهم دفعة':'غير مكفولين'), g:{'ذكر':'ذكور','أنثى':'إناث'}[v]||'الجنس غير محدد', act:v==='yes'?'حسابهم نشط':'حسابهم غير نشط',
+      or:{yes:'أيتام',no:'غير أيتام'}[v]||'اليتم غير مسجّل', mi:v==='yes'?'بياناتهم ناقصة':'ينقصهم: '+v, gr:v?'الصف: '+v:'الصف غير محدّد'}[t];
+    const amt=s=>(PM[String(s.box)]||{}).g||0, L=base.filter(F).sort((a,b)=>(t==='gr'?got(a)-got(b):0)||(H?amt(b)-amt(a):0)||String(a.name||'').localeCompare(String(b.name||''),'ar'));
+    NL_={t,v,live,H,T,L,amt,got,q:'',n:60,y:0,sub:`من ${fmt(base.length)} ${live||ovActiveOnly?'نشطًا':'مسجّلًا'}`+(H?'، '+PD.label(ovFrom,ovTo)[0]:'')}; showNames_();
+  }
+  function showNames_(){
+    const N=NL_; if(!N) return;
+    Platform.openDrawer('','',`${N.T}: ${fmt(N.L.length)}`,N.sub,'',`<div class="nml">${N.L.length>8?'<input type="search" id="nmQ" placeholder="ابحث بالاسم أو رقم الصندوق أو المدينة" aria-label="بحث في الأسماء">':''}<div id="nmL"></div></div>`);
+    const q=$('#nmQ'), box=$('#nmL'), paint=()=>{ const s0=N.q.trim().toLowerCase(), R=s0?N.L.filter(s=>`${s.name} ${s.box} ${s.city}`.toLowerCase().includes(s0)):N.L;
+      box.innerHTML=(R.length?R.slice(0,N.n).map(s=>{ const g=N.got(s), side=N.H&&g?`<b class="num">${usd(N.amt(s))}</b>`:N.t==='mi'?`<em>ينقص: ${esc(missingOf_(s).join('، '))}</em>`:N.t==='sp'?'':`<em class="${g?'ok':'no'}">${N.H?'لم تصله دفعة':g?'مكفول':'غير مكفول'}</em>`;
+        return `<button type="button" data-box="${esc(s.box)}"><span><b>${esc(s.name||'بلا اسم')}</b><small>${[s.grade&&esc(s.grade),s.university&&esc(s.university),s.city&&esc(s.city),'صندوق '+esc(s.box)].filter(Boolean).join('، ')}</small></span>${side}${ic('chev')}</button>`; }).join(''):`<p>${N.L.length?'لا يوجد اسم مطابق للبحث.':'لا أحد في هذه الفئة.'}</p>`)
+        +(R.length>N.n?`<button type="button" class="btn more">عرض المزيد (بقي ${fmt(R.length-N.n)})</button>`:''); };
+    paint(); if(q){ q.value=N.q; q.oninput=()=>{ N.q=q.value; N.n=60; paint(); }; }
+    box.onclick=e=>{ if(e.target.closest('.more')){ N.n+=200; paint(); return; } const b=e.target.closest('[data-box]'); if(!b) return; N.y=$('#drawer').scrollTop; openCard(b.dataset.box); $('#drawer').scrollTop=0;
+      const bk=document.createElement('button'); bk.type='button'; bk.className='bk'; bk.textContent='رجوع إلى القائمة'; bk.onclick=showNames_; const dh=document.querySelector('#drawerContent .dh'); dh.prepend(bk); bk.focus({preventScroll:true}); };
+    $('#drawer').scrollTop=N.y;
   }
   function openCard(box){
     const s=DB.students.find(x=>String(x.box)===String(box));if(!s)return;const m=isMale(s),f=isFemale(s);
@@ -2895,7 +2928,7 @@ const OrphansSchoolProject = (function(){
   function topCounts2(list,fn,limit){const m={};list.forEach(s=>{const k=fn(s)||'غير محدّد';m[k]=(m[k]||0)+1;});
     return Object.entries(m).sort((a,b)=>(/^غير محد/.test(a[0])-/^غير محد/.test(b[0]))||b[1]-a[1]).slice(0,limit).map(([label,value])=>({label,value,color:/^غير محد/.test(label)?'var(--c0)':undefined}));}
 
-  return {setData,render,onPageShow,softRefresh,openCard,setPage:i=>{oPage=i;renderCards();},PAGES,ELEMENTS,agg};
+  return {setData,render,onPageShow,softRefresh,openCard,openNames,setPage:i=>{oPage=i;renderCards();},PAGES,ELEMENTS,agg};
 })();
 /* ✅ هذا المشروع مُفعَّل فعلياً بمصفوفة PROJECTS (id:'school'). إن ظهر "تعذّر الاتصال" بشارة المصدر،
    أعيدي نشر Apps Script الخاص بمدرسة ملهم للأيتام (Deploy → Manage deployments → Edit → Version: New version)
@@ -3887,9 +3920,7 @@ const EducationHub = (function(){
   }
   /* يفتح قائمة المستفيدين في المشروع مصفّاة على النشطين غير المكفولين */
   async function unsponsored(id){
-    await Platform.openProject(id); Platform.goPage('students');
-    setTimeout(()=>{ ['#oStSearch','#oStGender','#oStCity','#oStGrade','#oStOrphan','#oStMissing','#oStPay','#oStDisp','#oStHealth'].forEach(q=>{const e=document.querySelector(q); if(e) e.value='';});
-      const a=document.querySelector('#oStActive'), b=document.querySelector('#oStSponsor'); if(a) a.value='yes'; if(b){ b.value='no'; b.dispatchEvent(new Event('change',{bubbles:true})); } },120);
+    await Platform.openProject(id); OrphansSchoolProject.openNames('sp','no',true);
   }
   /* ================= بطاقات جانبية للتفاصيل (نفس أسلوب حملات التعليم) ================= */
   const inRg=(d,R)=>!!d&&(!R.from||d>=R.from)&&(!R.to||d<=R.to);
