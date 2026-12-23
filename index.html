@@ -160,6 +160,11 @@ svg{display:block}
 .btn{font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;padding:9px 14px;border-radius:var(--r2);border:1px solid var(--line);background:var(--surface);color:var(--text);transition:.14s;display:inline-flex;gap:7px;align-items:center}
 .btn:hover{border-color:var(--brand);color:var(--brand)}
 .btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)} .btn.pri:hover{background:var(--brand2);color:#fff}
+/* أسئلة تنتظر جوابًا */
+.qq{padding:14px 0;border-top:1px solid var(--line)} .qt{font-weight:800;line-height:1.7} .qm{font-size:.84rem;color:var(--text2);line-height:1.7;margin-top:2px}
+.qo{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} .qo .btn{min-height:44px} .qo .btn[aria-pressed="true"]{background:var(--brandsoft,var(--bg2));border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.qq textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);color:var(--text);resize:vertical;margin-bottom:10px}
+.qq>.btn.pri{min-height:44px} .qa{margin-top:4px;color:var(--ok);font-weight:800;line-height:1.7} .qe{font:inherit;font-weight:800;background:none;border:0;color:var(--brand);cursor:pointer;padding:8px 4px}
 .btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)} .btn.gold:hover{filter:brightness(1.06);color:#fff}
 
 /* ---- cards ---- */
@@ -4114,7 +4119,7 @@ const Alerts=(function(){
     cur={items,inc,at:now};
     return cur;
   }
-  const count=()=>{ const c=cur||compute(); return c?c.items.filter(a=>a.unread&&a.cat!=='tech').length:0; };
+  const count=()=>{ const c=cur||compute(); return qOpen().length+(c?c.items.filter(a=>a.unread&&a.cat!=='tech').length:0); };
 
   function badge(){
     compute(); const n=count(); if(n===lastBadge) return; lastBadge=n;
@@ -4140,6 +4145,48 @@ const Alerts=(function(){
     if(cur) store('dash_snap',{t:now,inc:cur.inc});
     lastBadge=-1; badge();
   }
+
+  /* ---------- أسئلة تنتظر جوابًا: من ورقة «أسئلة تحتاج جوابًا»، والجواب يُحفظ فيها ---------- */
+  let QS=[], qState='';                       /* '' لم تُطلب بعد · ok · fail */
+  const qDone=q=>!!(q.answer||q.note), qOpen=()=>QS.filter(q=>!qDone(q));
+  const qPost=async b=>{ const tok=Platform.tokenFor('children'); if(!tok) throw new Error('no session');
+    const r=await fetch(Platform.apiBase(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:tok},b))});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error||'failed'); return j; };
+  async function loadQ(){
+    try{ const j=await qPost({action:'questions'}); if(!Array.isArray(j.questions)) return; QS=j.questions; qState='ok'; }catch(_){ if(qState!=='ok') qState='fail'; }
+    lastBadge=-1; badge(); paintQ();
+  }
+  const qDate=s=>{ const d=new Date(s); return isNaN(d)?'':d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long'}); };
+  const qForm=q=>`<div class="qq" data-q="${E(q.id)}"><div class="qt">${E(q.q)}</div>${q.more?`<div class="qm">${E(q.more)}</div>`:''}
+      <div class="qo" role="group" aria-label="الجواب">${q.options.map(o=>`<button type="button" class="btn" aria-pressed="${o===q.answer}" onclick="Alerts.pickQ(this)">${E(o)}</button>`).join('')}</div>
+      <textarea rows="2" maxlength="1500" aria-label="توضيح أو جواب آخر" placeholder="توضيح أو جواب آخر (اختياري)">${E(q.note)}</textarea>
+      <button type="button" class="btn pri" onclick="Alerts.sendQ(this)">أرسل الجواب</button></div>`;
+  const qView=q=>`<div class="qq" data-q="${E(q.id)}"><div class="qt">${E(q.q)}</div>
+      <div class="qa">${E([q.answer,q.note].filter(Boolean).join('. '))}</div>
+      <div class="qm">${E([q.by,qDate(q.answeredAt)].filter(Boolean).join('، '))} <button type="button" class="qe" onclick="Alerts.editQ(this)">تعديل الجواب</button></div></div>`;
+  function qHtml(){ const o=qOpen(), d=QS.filter(qDone);
+    return (o.length?`<div class="ldsec"><h4>أسئلة تنتظر جوابك (${o.length})</h4>${o.map(qForm).join('')}</div>`:'')
+      +(d.length?`<div class="ldsec"><h4>أسئلة أُجيب عنها (${d.length})</h4>${d.map(qView).join('')}</div>`:''); }
+  function paintQ(force){ const h=document.getElementById('alQ'); if(!h) return;
+    if(!force&&(h.contains(document.activeElement)||[...h.querySelectorAll('.qq')].some(f=>f.dataset.dirty))) return;   /* لا نمسح جوابًا قيد الكتابة */
+    h.innerHTML=qHtml(); }
+  function pickQ(b){ const f=b.closest('.qq'), on=b.getAttribute('aria-pressed')==='true'; f.querySelectorAll('.qo .btn').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed',String(!on)); f.dataset.dirty='1'; }
+  function editQ(b){ const f=b.closest('.qq'), q=QS.find(x=>x.id===f.dataset.q); if(!q) return; f.outerHTML=qForm(q); }
+  async function sendQ(b){
+    const f=b.closest('.qq'), q=QS.find(x=>x.id===f.dataset.q), pick=f.querySelector('.qo [aria-pressed="true"]'), answer=pick?pick.textContent:'', note=f.querySelector('textarea').value.trim();
+    if(!answer&&!note){ toast('اختر جوابًا أو اكتبه أولًا'); return; }
+    b.disabled=true; b.textContent='جارٍ الحفظ…';
+    try{ const j=await qPost({action:'questionAnswer',id:q.id,answer,note}); Object.assign(q,{answer,note,by:j.by,answeredAt:j.answeredAt});
+      f.outerHTML=qView(q); lastBadge=-1; badge(); paintQ(); toast(qOpen().length?'حُفظ الجواب. بقي '+qOpen().length:'حُفظ الجواب. لا أسئلة أخرى'); }
+    catch(_){ b.disabled=false; b.textContent='أرسل الجواب'; toast('لم يُحفظ الجواب. تأكد من الإنترنت ثم أعد الإرسال'); }
+  }
+  document.addEventListener('input',e=>{ const f=e.target.closest&&e.target.closest('.qq'); if(f) f.dataset.dirty='1'; });
+  const inApp=()=>{ const nm=document.getElementById('topProjectName'); return !!(nm&&nm.textContent.trim()&&nm.textContent.trim()!=='—')&&!!Platform.tokenFor('children'); };
+  let qT=0; setInterval(()=>{ try{ if(document.hidden||!inApp()||Date.now()-qT<3e5) return; qT=Date.now(); loadQ(); }catch(_){} },4000);
+  /* الضغط على الإشعار يفتح الأسئلة مباشرة، سواء كان التطبيق مفتوحًا أو مغلقًا */
+  function openQ(){ let n=0; const go=()=>{ if(!inApp()){ if(n++<600) setTimeout(go,1000); return; } open(); }; go(); }
+  if(/[?&]open=questions/.test(location.search)){ history.replaceState(null,'',location.pathname+location.hash); setTimeout(openQ,800); }
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&/open=questions/.test(String(e.data.open||''))) openQ(); });
 
   function summaryText(){
     const H=EducationHub.state(); if(!H.ready) return '';
@@ -4167,13 +4214,15 @@ const Alerts=(function(){
     const inst=deferred?`<button class="btn" type="button" onclick="Alerts.install()">ثبّت التطبيق على الجهاز</button>`:'';
     const body=`<div class="ldwrap">
       ${c?'':'<div class="empty" style="padding:30px"><div class="spin" style="margin:0 auto 12px"></div>جارٍ جمع الأرقام…</div>'}
-      ${c&&!c.items.length?'<div class="alertbar" style="background:var(--oksoft);border-inline-start:3px solid var(--ok)"><div class="tx"><b>لا توجد تنبيهات الآن</b></div></div>':''}
+      <div id="alQ">${qHtml()}</div>
+      ${c&&!c.items.length&&!qOpen().length?'<div class="alertbar" style="background:var(--oksoft);border-inline-start:3px solid var(--ok)"><div class="tx"><b>لا توجد تنبيهات الآن</b></div></div>':''}
       ${group('urgent','عاجل')}${group('follow','للمتابعة')}${group('new','وصل منذ آخر زيارة')}${group('tech','ملاحظات للفريق التقني')}
       <div class="ldsec"><h4>أدوات</h4><div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" type="button" onclick="Alerts.markAll();Alerts.open()">تعيين الكل كمقروء</button>
         <button class="btn" type="button" onclick="Alerts.copy()">انسخ ملخص اليوم (للواتساب)</button>${devBtn}${inst}</div>
         <p style="font-size:.78rem;color:var(--text3);line-height:1.7;margin-top:10px">التنبيهات تُحسب من أرقام المشاريع نفسها. بعد تفعيل إشعارات الجهاز يصلك إشعار يومي عند وصول مبالغ جديدة أو انخفاض المكفولين، حتى لو كان التطبيق مغلقًا. وتظهر شارة العدد على أيقونة التطبيق بعد تثبيته.</p></div></div>`;
     Platform.openDrawer('','!','التنبيهات',c?'آخر حساب '+ago(Date.now()-c.at):'—','',body);
+    qT=Date.now(); loadQ();
   }
 
   /* إشعارات خارجية (Firebase Cloud Messaging): الإعدادات هنا علنية بطبيعتها، والمفتاح السري يبقى في Apps Script فقط */
@@ -4212,7 +4261,7 @@ const Alerts=(function(){
     badge();
   }catch(_){} },30000);
   setTimeout(()=>{ try{ const nm=document.getElementById('topProjectName'); if(nm&&nm.textContent.trim()!=='—') EducationHub.ensure(); badge(); }catch(_){} },6000);
-  return {open,markAll,copy,enableDevice,install,badge};
+  return {open,markAll,copy,enableDevice,install,badge,pickQ,sendQ,editQ};
 })();
 
 
