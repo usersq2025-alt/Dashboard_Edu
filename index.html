@@ -913,7 +913,7 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
   <div class="share-body" id="shareModalBody"></div>
   <div class="share-foot">
     <button class="btn" onclick="Platform.closeShareModal()">إلغاء</button>
-    <button class="btn pri" onclick="Platform.createShareLink()">إنشاء الرابط</button>
+    <button class="btn pri" id="shMake" onclick="Platform.createShareLink()">إنشاء الرابط</button>
   </div>
 </div>
 
@@ -1357,18 +1357,6 @@ function emptyState(icon,title,body){
   return `<div class="empty"><div class="ei">${ic(icon)}</div><b>${esc(title)}</b><p>${body}</p></div>`;
 }
 
-/* ===================================================================
-   نظام المشاركة — ترميز/فكّ إعدادات الرابط
-   الإعداد يُرمَّز Base64 ويوضع في hash الرابط: #share=...
-=================================================================== */
-function encodeShare(cfg){
-  try{return btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));}catch(e){return '';}
-}
-function decodeShare(str){
-  try{return JSON.parse(decodeURIComponent(escape(atob(str))));}catch(e){return null;}
-}
-/* تجزئة بسيطة لكلمة المرور (ليست تشفيراً قوياً — للردع فقط) */
-function hashPass(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36);}
 
 </script>
 <script>
@@ -4803,7 +4791,7 @@ const Platform = (function(){
      تُحفظ بيانات الدخول محلياً على الجهاز لإعادة فتح الجلسة بصمت دون طلب كلمة المرور كل مرة. */
   let AUTH_TOKENS={};
   const CREDS_KEY='cd_device_creds_v1';
-  function saveTokens(){ try{localStorage.setItem('cd_tokens',JSON.stringify(AUTH_TOKENS));}catch(_){ try{sessionStorage.setItem('cd_tokens',JSON.stringify(AUTH_TOKENS));}catch(__){} } }
+  function saveTokens(){ if(isShareView) return; try{localStorage.setItem('cd_tokens',JSON.stringify(AUTH_TOKENS));}catch(_){ try{sessionStorage.setItem('cd_tokens',JSON.stringify(AUTH_TOKENS));}catch(__){} } }
   function loadTokens(){
     try{ AUTH_TOKENS=JSON.parse(localStorage.getItem('cd_tokens')||sessionStorage.getItem('cd_tokens')||'{}'); }
     catch(_){ AUTH_TOKENS={}; }
@@ -4875,13 +4863,9 @@ const Platform = (function(){
       return await r.json();
     }catch(e){ return {ok:false,error:'تعذّر الاتصال بمشروع «'+proj.name+'» — تحقّقي من رابط النشر الخاص به'}; }
   }
-  async function apiShareLogin(proj){
-    if(!proj.apiUrl||proj.apiUrl.startsWith('PUT_'))return{ok:true,token:'embedded'};
-    try{
-      const r=await fetch(apiUrlWith(proj,{action:'shareLogin'}));
-      return await r.json();
-    }catch(e){ return {ok:false,error:'تعذّر الاتصال'}; }
-  }
+  /* رابط المشاركة: الخادم وحده يفتحه ويفحص كلمة مروره */
+  let shareKey=null;
+  const shareOpen_=()=>accPost_({action:'shareOpen',id:shareKey.id,pass:shareKey.pass});
   async function loginAllProjects_(user,pass){
     window.__loginUser=String(user||'');
     const results=await Promise.all(PROJECTS.map(pr=>apiLogin(pr,user,pass)));
@@ -4895,6 +4879,7 @@ const Platform = (function(){
     return {ok:false,error:failMsg||'اسم المستخدم أو كلمة المرور غير صحيحة'};
   }
   async function silentReloginIfPossible_(){
+    if(isShareView){ try{ const j=await shareOpen_(); if(j.ok&&currentProject&&j.project===currentProject.id){ AUTH_TOKENS={[j.project]:j.token}; return true; } }catch(_){} return false; }
     const acc=loadAcc_(); if(acc) try{ return await accSilent_(acc); }catch(_){ return false; }
     const creds=loadDeviceCreds_();
     if(!creds) return false;
@@ -5361,14 +5346,14 @@ const Platform = (function(){
     const pages=mod.PAGES,el=mod.ELEMENTS;
     $('#shareModalBody').innerHTML=`
       <div class="sh-row"><label>المشروع</label>
-        <select id="shProj">${PROJECTS.map(p=>`<option value="${p.id}" ${p.id===proj.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+        <select id="shProj">${PROJECTS.filter(p=>p.apiUrl).map(p=>`<option value="${p.id}" ${p.id===proj.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
       <div class="sh-sec"><h4>${ic('grid')} الصفحات المسموح بعرضها</h4><div class="sh-checks" id="shPages"></div></div>
       <div class="sh-sec"><h4>${ic('gauge')} المؤشرات المسموح بها</h4><div class="sh-checks" id="shKpis"></div></div>
       <div class="sh-sec"><h4>${ic('trend')} الرسوم المسموح بها</h4><div class="sh-checks" id="shCharts"></div></div>
       <div class="sh-row"><label>${ic('lock')} إخفاء الأرقام الوطنية</label><input type="checkbox" id="shHideId" checked></div>
       <div class="sh-row"><label>${ic('lock')} كلمة مرور الرابط</label><input type="password" id="shPass" placeholder="اختر كلمة مرور"></div>
       <div id="shResult" style="display:none"></div>`;
-    fillShareChecks(proj.id);
+    fillShareChecks($('#shProj').value);
     $('#shProj').onchange=()=>fillShareChecks($('#shProj').value);
     $('#shareModal').classList.add('open');$('#shareBg').classList.add('open');
   }
@@ -5382,7 +5367,7 @@ const Platform = (function(){
   function kpiLabel(proj,k){const M={total:'الإجمالي',males:'ذكور',females:'إناث',paid:'مكفولون',late:'متأخرون',monthValue:'قيمة الشهر',orphans:'الأيتام',yearValue:'محصّل سنوي',unis:'الجامعات',majors:'التخصصات',cities:'المدن',parallel:'قبول موازي',avgAge:'متوسط العمر',payCount:'الدفعات',totalIn:'الداخل',totalPaid:'المدفوع',balance:'الرصيد',remaining:'المتبقي',donationsCount:'عدد التبرعات',sponsored:'مكفولون',unsponsored:'غير مكفولين',avgProgress:'متوسط الإنجاز',active:'نشط',inactive:'غير نشط',collectRate:'نسبة التحصيل'};return M[k]||k;}
   function chartLabel(proj,c){const M={coverage:'تغطية الكفالة',money:'القيمة الشهرية',city:'المدن',demo:'التركيبة',gender:'الجنس',years:'السنوات',unis:'الجامعات',majors:'التخصصات',admission:'نوع القبول',cities:'المدن',grade:'الصف',displaced:'نازح/مقيم',active:'نشط/غير نشط',sponsored:'الكفالة',health:'الحالة الصحية'};return M[c]||c;}
 
-  function createShareLink(){
+  async function createShareLink(){
     const projId=$('#shProj').value;
     const pages=$$('#shPages input:checked').map(i=>i.value);
     const kpis=$$('#shKpis input:checked').map(i=>i.value);
@@ -5390,13 +5375,16 @@ const Platform = (function(){
     const hideNationalId=$('#shHideId').checked;
     const pass=$('#shPass').value;
     if(!pages.length){toast('اختر صفحة واحدة على الأقل');return;}
-    const cfg={p:projId,pages,kpis,charts,hideNationalId,h:pass?hashPass(pass):null};
-    const code=encodeShare(cfg);
+    const mk=$('#shMake'); mk.disabled=true; mk.textContent='جارٍ الإنشاء…'; let j=null;
+    try{ j=await accPost_({action:'shareNew',token:AUTH_TOKENS.children,project:projId,cfg:{pages,kpis,charts,hideNationalId},pass}); }catch(_){}
+    mk.disabled=false; mk.textContent='إنشاء الرابط';
+    if(!j||!j.ok){ toast(j&&j.error==='unauthorized'?'انتهى دخولك. حدّث الصفحة ثم أعد المحاولة':'لم يُنشأ الرابط. تأكد من الإنترنت ثم أعد المحاولة'); return; }
+    const code=j.id;
     const url=location.origin+location.pathname+'#share='+code;
     $('#shResult').style.display='block';
     $('#shResult').innerHTML=`<div class="sh-link"><b>${ic('check')} تم إنشاء الرابط</b>
       <div class="sh-url"><input id="shUrl" value="${esc(url)}" readonly><button class="btn pri" onclick="Platform.copyShareUrl()">${ic('copy')} نسخ</button></div>
-      ${pass?`<small style="color:var(--text3)">محمي بكلمة مرور. شاركها بشكل منفصل مع المستلم.</small>`:`<small style="color:var(--warn)">⚠ بلا كلمة مرور — أي شخص لديه الرابط يستطيع الفتح.</small>`}</div>`;
+      ${pass?`<small style="color:var(--text3)">محمي بكلمة مرور. أرسلها إلى المستلم في رسالة منفصلة.</small>`:`<small style="color:var(--warn)">⚠ بلا كلمة مرور — أي شخص لديه الرابط يستطيع الفتح.</small>`}<small style="display:block;margin-top:6px;color:var(--text2)">لإيقاف الرابط لاحقًا، غيّر حالته إلى «موقوف» في ورقة «روابط المشاركة».</small></div>`;
   }
   function copyShareUrl(){const i=$('#shUrl');i.select();
     try{navigator.clipboard.writeText(i.value);}catch(_){document.execCommand('copy');}toast('تم نسخ الرابط');}
@@ -5406,25 +5394,29 @@ const Platform = (function(){
      وضع عارض المشاركة — مقيّد، بلا وصول لبقية النظام
   ============================================================ */
   function initShareView(code){
-    const cfg=decodeShare(code);
-    if(!cfg||!cfg.p){ $('#shareGate').innerHTML='<div class="login-card"><h2>رابط غير صالح</h2><p>تعذّر قراءة إعدادات المشاركة.</p></div>'; $('#shareGate').style.display='flex'; $('#loginScreen').style.display='none'; $('#appShell').style.display='none'; return; }
-    isShareView=true;
-    const proceed=()=>renderShareView(cfg);
-    if(cfg.h){
-      // password gate
-      $('#loginScreen').style.display='none';$('#appShell').style.display='none';
-      $('#shareGate').style.display='flex';
-      $('#shareGate').innerHTML=`<form class="login-card" id="shareGateForm">
+    isShareView=true; $('#loginScreen').style.display='none'; $('#appShell').style.display='none';
+    const g=$('#shareGate'); g.style.display='flex';
+    const note=(h,p,again)=>{ g.innerHTML=`<div class="login-card"><h2>${h}</h2><p>${p}</p>${again?'<button type="button" class="btn pri" style="width:100%;justify-content:center" onclick="location.reload()">إعادة المحاولة</button>':''}</div>`; };
+    if(!/^[0-9a-f-]{72}$/.test(code)){ note('هذا الرابط لم يعد يعمل','غيّرنا طريقة المشاركة لحماية البيانات. اطلب رابطًا جديدًا ممن أرسله إليك.'); return; }
+    shareKey={id:code,pass:''};
+    const ask=()=>{
+      g.innerHTML=`<form class="login-card" id="shareGateForm">
         <div class="login-logo">${ic('lock')}</div>
         <h2>محتوى محمي</h2><p>أدخل كلمة المرور لعرض اللوحة المشتركة.</p>
-        <input type="password" id="shareGatePass" placeholder="كلمة المرور" autocomplete="off">
-        <div class="login-err" id="shareGateErr">كلمة المرور غير صحيحة</div>
+        <input type="password" id="shareGatePass" aria-label="كلمة المرور" placeholder="كلمة المرور" autocomplete="off">
+        <div class="login-err" id="shareGateErr" role="alert"></div>
         <button class="btn pri" type="submit" style="width:100%;justify-content:center">دخول</button></form>`;
-      $('#shareGateForm').onsubmit=e=>{e.preventDefault();
-        if(hashPass($('#shareGatePass').value)===cfg.h){proceed();}
-        else{$('#shareGateErr').style.display='block';$('#shareGatePass').value='';}};
+      $('#shareGateForm').onsubmit=e=>{ e.preventDefault(); shareKey.pass=$('#shareGatePass').value; if(shareKey.pass) go(); };
       setTimeout(()=>$('#shareGatePass')?.focus(),100);
-    } else proceed();
+    };
+    const go=async()=>{ const b=g.querySelector('#shareGateForm .btn'); if(b){ b.disabled=true; b.textContent='جارٍ الفتح…'; } let j=null;
+      try{ j=await shareOpen_(); }catch(_){}
+      if(j&&j.ok){ AUTH_TOKENS={[j.project]:j.token}; renderShareView(Object.assign({p:j.project},j.cfg)); return; }
+      const m=!j?'تعذّر الاتصال. تأكد من الإنترنت ثم أعد المحاولة':j.error==='wrong'?'كلمة المرور غير صحيحة':j.error==='wait'?'محاولات كثيرة. انتظر ربع ساعة ثم أعد المحاولة':'';
+      if(j&&j.error==='pass'){ ask(); return; }
+      if(b&&m){ b.disabled=false; b.textContent='دخول'; const e=$('#shareGateErr'); e.textContent=m; e.style.display='block'; $('#shareGatePass').value=''; return; }
+      if(!j||j.error==='wait') note('تعذّر فتح الرابط',m,1); else note('هذا الرابط متوقف','اطلب رابطًا جديدًا ممن أرسله إليك.'); };
+    note('جارٍ فتح اللوحة…','لحظات من فضلك.'); go();
   }
   async function renderShareView(cfg){
     $('#shareGate').style.display='none';$('#loginScreen').style.display='none';
@@ -5441,12 +5433,6 @@ const Platform = (function(){
     $('#sbShareLabel').style.display='flex';
     $('#sbShareLabel').innerHTML=`<span class="sb-ic" style="background:${proj.accent}22;color:${proj.accent}">${ic(proj.icon)}</span><span class="sb-tx"><b>${esc(proj.name)}</b><small>عرض مشترك مقيّد</small></span>`;
     $('#projectHost').innerHTML='<div class="empty" style="padding:80px"><div class="spin" style="margin:0 auto 16px"></div><b>جارٍ التحميل…</b></div>';
-    // رمز جلسة "مشاركة" — يمنحه الخادم دوماً بيانات منقّحة (بلا هاتف/رقم وطني)
-    // بصرف النظر عمّا تطلبه هذه الصفحة، فلا خطر حتى لو تم تجاوز واجهة العرض.
-    try{
-      const sl=await apiShareLogin(proj);
-      if(sl&&sl.ok) AUTH_TOKENS[proj.id]=sl.token;
-    }catch(_){}
     const loaded=await loadProjectData(proj);
     currentModule.setData(loaded.data);
     const res=currentModule.render($('#projectHost'),sharePerm);
