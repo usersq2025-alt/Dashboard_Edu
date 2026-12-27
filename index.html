@@ -72,6 +72,8 @@ svg{display:block}
 .src.live{background:var(--oksoft);color:var(--ok)}
 .ib{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;display:grid;place-items:center;transition:.14s;font-size:1.05rem}
 .ib:hover{border-color:var(--brand);color:var(--brand)}
+.ib.fnb{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px;font:inherit;font-size:.86rem;font-weight:600;white-space:nowrap}.share .fnb{display:none}
+@media(max-width:980px){.ib.fnb{width:44px;height:44px;padding:0;justify-content:center}.fnb span{display:none}}
 
 /* ---- shell ---- */
 .wrap{max-width:1480px;margin:0 auto;padding:22px 20px 90px}
@@ -875,6 +877,7 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
       </div>
       <nav class="page-nav" id="pageNav"></nav>
       <div class="top-actions">
+        <button type="button" class="ib fnb" id="findBtn" title="ابحث عن رقم صندوق" aria-label="ابحث عن رقم صندوق" onclick="Find.open()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 100-16 8 8 0 000 16M21 21l-4.3-4.3"/></svg><span>ابحث عن رقم</span></button>
         <button type="button" class="ib" id="bellBtn" title="التنبيهات" onclick="Alerts.open()" style="position:relative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;inset-inline-start:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:.7rem;font-weight:800;align-items:center;justify-content:center;padding:0 4px"></span></button>
         <span class="src" id="srcBadge"></span>
         <button class="ib" id="refreshBtn" title="تحديث البيانات"></button>
@@ -1172,6 +1175,19 @@ const COV=(()=>{ const NET=.78, TOL=.93, num=v=>typeof v==='number'?(isFinite(v)
     const bd=Object.keys(dy).filter(d=>dy[d]>=amt*2*TOL).sort().pop(), big=bd?{date:bd,sum:dy[bd],n:Math.floor(dy[bd]/amt+1-TOL)}:null, ah=to?mdiff(to,c0):-999, near=!!big&&!!to&&mdiff(to,big.date)<=big.n;
     return {amt,to,ah,cov,first:K[0],cred:ah>0?ah*amt+c:0,big,st:ah>0?'ahead':ah===0&&near?'end':ah<0&&ah>=-3&&near?'done':''}; };
   return {num,now,span,ahead,mdiff,isNow,cur,TOL,flag}; })();
+/* صُرف ولم يُغطَّ: الورشة تسجّل الصرف في صندوق المستفيد فور الدفع، فيصير رصيده سالبًا إلى أن تنقل المالية المبلغ من الحملة.
+   نوزّع السالب على أحدث الصرفيات حتى يكتمل. سالب بلا صرف يفسّره لا يُعدّ معلّقًا. L = [{date, amount}] للصرف الخارجي فقط */
+const PEND=(()=>{
+  const of=(bal,L)=>{ const amt=-n0(bal); if(!(amt>1)) return null; let left=amt; const items=[];
+    L.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).forEach(x=>{ if(left<=.5||!(n0(x.amount)>0)) return; const v=Math.min(left,n0(x.amount)); items.push({date:String(x.date).slice(0,10),paid:n0(x.amount),due:v}); left-=v; });
+    if(!items.length||left>1) return null; const since=items[items.length-1].date, days=Math.max(0,Math.floor((Date.now()-Date.parse(since+'T00:00:00'))/864e5)); return {amt,items,since,days}; };
+  /* من البيانات الخام لمشروع فيه j.extra (الطفولة والجامعيون) */
+  const list=d=>{ const e=(d&&d.extra)||{}, P=e.snap||{}, by={}; (e.outgoing||[]).forEach(o=>{ if(o[3]==='صرف خارجي') (by[String(o[0])]=by[String(o[0])]||[]).push({date:String(o[1]),amount:n0(o[2])}); });
+    return ((d&&(d.children||d.students))||[]).map(s=>{ const b=String(s.box), p=P[b], q=p&&of(p.bal,by[b]||[]); return q?Object.assign(q,{box:b,name:s.name||'بلا اسم',active:!!p.active}):null; }).filter(Boolean); };
+  const ago=n=>n<1?'اليوم':n===1?'منذ يوم':n===2?'منذ يومين':n<=10?`منذ ${n} أيام`:`منذ ${n} يومًا`;
+  const day=d=>`${+d.slice(8)} ${MONTHS[+d.slice(5,7)-1]}${d.slice(0,4)===String(new Date().getFullYear())?'':' '+d.slice(0,4)}`;
+  const ws=b=>`https://workshop.molhamteam.com/students/${encodeURIComponent(b)}/edit?relation=0`;
+  return {of,list,ago,day,ws,OLD:30}; })();
 /* ثلاث حالات: يغطي / ناقص / لا شيء */
 function seat3(a,b,c,lg,label){ return `<div class="seats${lg?' lg':''}" role="img" aria-label="${esc(label)}">${'<i></i>'.repeat(a)}${'<i class="h"></i>'.repeat(b)}${'<i class="e"></i>'.repeat(c)}</div>`; }
 function seatGrid(full,empty,lg,label){
@@ -1986,6 +2002,9 @@ const OrphansSchoolProject = (function(){
   /* المدفوع مقدّمًا لكل مستفيد؛ لا ينطبق على كفالة المرة الواحدة */
   let pvK_='', pvM_={};
   function preOf_(s){ if(s.once&&!s.recur) return null; const k=(DB.csvName||'')+'|'+DB.donations.length+'|'+DB.snapAt+'|'+COV.cur(); if(k!==pvK_){ pvK_=k; pvM_={}; } const b=String(s.box); return b in pvM_?pvM_[b]:(pvM_[b]=COV.ahead(s.monthlyAmount,studentDonations(b))); }
+  /* المعلّق بانتظار المالية لكل مستفيد */
+  let pdK_=null, pdB_={};
+  function pendOf_(s){ if(pdK_!==DB.outgoing){ pdK_=DB.outgoing; pdB_={}; (DB.outgoing||[]).forEach(o=>{ if(o.category==='صرف خارجي') (pdB_[String(o.box)]=pdB_[String(o.box)]||[]).push(o); }); } return PEND.of(s.remainingBalance,pdB_[String(s.box)]||[]); }
   const preSt_=s=>(preOf_(s)||{}).st||'';
   const monN_=k=>MONTHS[+k.slice(5,7)-1]+(k.slice(0,4)===COV.cur().slice(0,4)?'':' '+k.slice(0,4));
   const preText_=p=>p.st==='ahead'?'مدفوع حتى '+monN_(p.to):p.st==='end'?'ينتهي المدفوع هذا الشهر':'انتهى المدفوع في '+monN_(p.to);
@@ -2584,6 +2603,10 @@ const OrphansSchoolProject = (function(){
           L.push(`<section class="xp"><h2>المدفوع مقدّمًا</h2><div class="xs">من وصله أكثر من كفالة شهر، يُحسب الزائد للأشهر التالية</div>
           <div class="lk">${pb('ahead','مدفوع لأشهر قادمة',PRE.ahead.length,'background:var(--c2)')}${pb('end','ينتهي المدفوع في '+monN_(cm),PRE.end.length,'background:var(--c3)')}${pb('done','انتهى المدفوع ولم يتجدّد',PRE.done.length,'box-shadow:inset 0 0 0 1.5px var(--bad)')}</div>
           <div class="fnt"${PRE.ahead.length?'':' hidden'}>${PRE.ahead.length?`بقي من المدفوع للأشهر القادمة <b class="num">${usd(cr)}</b> قبل الحسم. `:''}${gap?`<button type="button" data-go="pre:gap"><span class="num">${fmt(gap)}</span> منهم صندوقهم لا يغطي كفالة شهر</button>. `:''}</div></section>`); } }
+      if(aK('remaining')&&!H){ const PN=DB.students.map(s=>[s,pendOf_(s)]).filter(x=>x[1]); if(PN.length){ const tot=PN.reduce((q,x)=>q+x[1].amt,0), od=PN.filter(x=>x[1].days>PEND.OLD).length, ia=PN.filter(x=>!isActiveStudent(x[0])).length;
+          L.push(`<section class="xp"><h2>بانتظار نقل المالية</h2><div class="xs">صُرف للمستفيد ولم يصل إلى صندوقه ما يغطيه بعد، فرصيده سالب</div>
+          <div class="big" data-go="pend:all" style="cursor:pointer"><b class="num">${usd(tot)}</b><span>في ${fmt(PN.length)} ${arCount(PN.length,['صندوق','صندوقين','صناديق','صندوقًا'])}</span></div>
+          <div class="lk"><button type="button" data-go="pend:all">عرض الأسماء <b class="num">${fmt(PN.length)}</b></button>${od?`<button type="button" data-go="pend:old"><i class="kd" style="box-shadow:inset 0 0 0 1.5px var(--bad)"></i>منذ أكثر من شهر <b class="num">${fmt(od)}</b></button>`:''}${ia?`<button type="button" data-go="pend:off">حسابهم غير نشط <b class="num">${fmt(ia)}</b></button>`:''}</div></section>`); } }
       if(aK('totalPaid')){
         if(H){ const g=a.periodDonationsTotal||0, nt=a.periodDonationsNet||0, fe=a.periodDonationsFee||0;
           L.push(`<section class="xp"><h2>تبرعات الفترة</h2><div class="xs">كل تبرعات المشروع بتواريخها الفعلية</div>${ioBar('ما وصل من المتبرعين',g,[{v:nt,c:'var(--c2)',l:'صافٍ بعد الرسوم'},{v:fe,c:'var(--c0)',l:FEE_LABEL}],g)}<p class="xnote"><b class="num">${fmt(a.periodDonationsCount||0)}</b> تبرعًا من <b class="num">${fmt(a.periodDonorsCount||0)}</b> متبرعًا.</p></section>`); }
@@ -2854,6 +2877,7 @@ const OrphansSchoolProject = (function(){
           ${s.displaced?`<div class="rw"><span>نازح/مقيم</span><b>${esc(s.displaced)}</b></div>`:''}
           ${hasPer?`<div class="rw"><span>وصل في الفترة</span><b>${(PM[String(s.box)]||{}).n||0} · ${usd((PM[String(s.box)]||{}).g||0)}</b></div>`:`<div class="rw"><span>تبرعات · وارد الصندوق</span><b>${paid} · ${usd(s.totalIn)}</b></div>`}
           ${s.once&&!s.recur?`<div class="rw"><span>الرصيد الحالي</span><b>${usd(s.remainingBalance)}</b></div>`:cv.past?`<div class="rw"><span>${cv.n>1?'أشهر غُطّيت':'مبلغ الكفالة'}</span><b>${cv.n>1?cv.k+' من '+cv.n:usd(cv.amt)}</b></div>`:`<div class="rw"><span>في الصندوق الآن</span><b><bdi>${s.remainingBalance<0?'−':''}${usd(Math.abs(s.remainingBalance))}</bdi>${cn.need>0?' من '+usd(cn.need):''}</b></div>${mtr(cn.need>0?cn.have/cn.need*100:0,cn.st==='part'?'var(--c3)':'')}`}
+          ${!cv.past&&pendOf_(s)?`<div class="rw" style="color:#b45309"><span>بانتظار المالية</span><b class="num">${usd(pendOf_(s).amt)}</b></div>`:''}
           ${!cv.past&&preSt_(s)?`<div class="rw"${preSt_(s)==='ahead'?'':' style="color:#b45309"'}><span>المدفوع مقدّمًا</span><b>${preText_(preOf_(s)).replace(/^مدفوع حتى/,'حتى')}</b></div>`:''}
           ${ld&&!hasPer?`<div class="rw"><span>آخر تبرع</span><b>${usd(donationGross_(ld))}، ${dayAr_(ld.date)}</b></div>`:''}
           ${s.once?onceBar_(s):`<div class="strip">${strip}</div>`}
@@ -2871,6 +2895,7 @@ const OrphansSchoolProject = (function(){
     const H=!live&&!!(ovFrom||ovTo), OH=H&&once_(), PM=H?periodPaid_():{}, got=s=>OH?!!PM[String(s.box)]:H?covOf_(s).st==='full':isSponsored(s), blankG=s=>!String(s.grade||'').trim();
     const base=(live?DB.students.filter(isActiveStudent):scopedStudents_()).filter(s=>!H||!(t==='g'||t==='or')||!!PM[String(s.box)]);
     if(t==='pre') return openPre_(v,live,base);
+    if(t==='pend') return openPend_(v);
     if(!OH&&(t==='sp'||t==='ps'||t==='us')) return openFund_(t,v,live,H,PM,base);
     const F={sp:s=>v==='yes'?got(s):!got(s), g:s=>genderMatch(s,v), act:s=>activeMatch(s,v), or:s=>v==='yes'?isOrph_(s):v==='no'?notOrph_(s):!(isOrph_(s)||notOrph_(s)),
       mi:s=>isActiveStudent(s)&&(v==='yes'?missingOf_(s).length>0:missingOf_(s).includes(v)), gr:s=>v?String(s.grade||'').trim()===v:blankG(s)}[t]; if(!F) return;
@@ -2879,6 +2904,15 @@ const OrphansSchoolProject = (function(){
     const amt=s=>(PM[String(s.box)]||{}).g||0, L=base.filter(F).sort((a,b)=>(t==='gr'?got(a)-got(b):0)||(H?amt(b)-amt(a):0)||String(a.name||'').localeCompare(String(b.name||''),'ar'));
     NL_={t,v,live,H,T,L,amt,got,q:'',n:60,y:0,sub:`من ${fmt(base.length)} ${live||ovActiveOnly?'نشطًا':'مسجّلًا'}`+(H?'، '+PD.label(ovFrom,ovTo)[0]:'')}; showNames_();
   }
+  /* صُرف لهم ولم تنقل المالية ما يغطيه، الأقدم أولًا. يشمل غير النشطين لأن المبلغ يبقى معلّقًا */
+  function openPend_(v){
+    const B=DB.students.filter(s=>pendOf_(s)), L=B.filter(s=>v==='old'?pendOf_(s).days>PEND.OLD:v==='off'?!isActiveStudent(s):true).sort((a,b)=>pendOf_(a).since.localeCompare(pendOf_(b).since)||pendOf_(b).amt-pendOf_(a).amt), T='بانتظار نقل المالية'+(v==='old'?'، منذ أكثر من شهر':v==='off'?'، حسابهم غير نشط':'');
+    const side=s=>{ const p=pendOf_(s); return `<span class="sd num${p.days>PEND.OLD?' no':''}"><b>${usd(p.amt)}</b><small>${PEND.ago(p.days)}</small></span>`; };
+    const note=s=>{ const p=pendOf_(s); return p.items.length===1?`صُرف ${usd(p.items[0].paid)} في ${PEND.day(p.items[0].date)}`:`${fmt(p.items.length)} ${arCount(p.items.length,['دفعة','دفعتان','دفعات','دفعة'])} بين ${PEND.day(p.since)} و${PEND.day(p.items[0].date)}`; };
+    NL_={t:'pend',v,live:true,H:false,T,L,side,note,q:'',n:60,y:0,got:()=>0,csv:()=>Platform.downloadCSV([['رقم الصندوق','الاسم','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(s=>{ const p=pendOf_(s); return [s.box,s.name,p.amt,p.since,p.days,isActiveStudent(s)?'نشط':'غير نشط',PEND.ws(s.box)]; })],'بانتظار نقل المالية'),
+      sub:`المجموع ${usd(L.reduce((q,s)=>q+pendOf_(s).amt,0))}. الأقدم أولًا`}; showNames_();
+  }
+  function pendHtml_(s){ const p=pendOf_(s); if(!p) return ''; return `<div class="ds"><h4>${ic('clock')} بانتظار نقل المالية</h4><div class="dg">${df('المبلغ المعلّق',usd(p.amt))}${df('منذ',`${PEND.day(p.since)} (${PEND.ago(p.days)})`)}${p.items.slice(0,6).map(x=>df('صرف في '+PEND.day(x.date),usd(x.paid)+(x.due<x.paid-.5?`، بقي منها ${usd(x.due)}`:''))).join('')}<div class="df full"><div class="k">رقم طلب الدفع</div><div class="vv"><a href="${PEND.ws(s.box)}" target="_blank" rel="noopener">${ic('link')} مكتوب في ملاحظات الصندوق على الورشة</a></div></div></div></div>`; }
   /* من دُفع عنهم مقدّمًا: إلى أي شهر، وكم بقي، ومن انتهى المدفوع عنه */
   function openPre_(v,live,base){
     const B=base.filter(isActiveStudent), L=B.filter(s=>v==='gap'?preSt_(s)==='ahead'&&covNow_(s).st!=='full':preSt_(s)===v).sort((a,b)=>preOf_(a).to.localeCompare(preOf_(b).to)||String(a.name||'').localeCompare(String(b.name||''),'ar'));
@@ -2918,7 +2952,7 @@ const OrphansSchoolProject = (function(){
     const mo=yearMonths_(s);
     const cells=MONTHS.map((mn,i)=>{const v=n0(mo[mn]);return `<div class="dm ${v?(v<n0(s.monthlyAmount)*COV.TOL?'h':'p'):'b'}"><small>${MSHORT[i]}</small>${v?usd(v):'—'}</div>`;}).join('');
     Platform.openDrawer(m?'':(f?'f':''),(s.name||'؟').charAt(0),s.name,`صندوق #${esc(s.box)} · ${esc(s.city||'—')} · ${esc(s.gender||'غير محدد')}`,st,`
-      <div class="ds"><h4>${ic('id')} معلومات أساسية</h4><div class="dg">${df('الاسم الثلاثي',s.name)}${df('اسم الأم',s.motherName)}${df('الجنس',s.gender)}${df('تاريخ الميلاد',s.birthdate)}${df('العمر',s.age)}${df('رقم التواصل',s.phone)}</div></div>
+      ${pendHtml_(s)}<div class="ds"><h4>${ic('id')} معلومات أساسية</h4><div class="dg">${df('الاسم الثلاثي',s.name)}${df('اسم الأم',s.motherName)}${df('الجنس',s.gender)}${df('تاريخ الميلاد',s.birthdate)}${df('العمر',s.age)}${df('رقم التواصل',s.phone)}</div></div>
       <div class="ds"><h4>${ic('pin')} السكن</h4><div class="dg">${df('المدينة',s.city)}${df('نازح/مقيم',s.displaced)}</div></div>
       <div class="ds"><h4>${ic('cap')} الصحة والتعليم</h4><div class="dg">${df('الحالة الصحية',s.healthStatus)}${s.once?df('الجامعة',s.university)+df('التخصص',s.major)+df('السنة الدراسية',s.grade)+df('نوع القبول',s.admissionType):df('الصف الدراسي',s.grade)+df('الفوج',s.cohort)}</div></div>
       <div class="ds"><h4>${ic('heart')} ${s.recur?'كفالة متكررة، حالة خاصة':s.once?'الكفالة، لمرة واحدة':'الكفالة'}</h4><div class="dg">${s.once&&n0(s.monthlyAmount)?df('مبلغ الكفالة',usd(s.monthlyAmount))+(s.recur?'':df('وصل منه',usd(onceOf_(s).got))+df('ينقص لإكماله',onceOf_(s).full?'اكتمل':usd(onceOf_(s).left))):''}${mth?df('مبلغ الكفالة الشهرية',n0(s.monthlyAmount)?usd(s.monthlyAmount):'غير مسجّل')+df('المطلوب في الصندوق بعد حسم 22%',cn.need?usd(cn.need):'—')+df('رصيد الصندوق الآن',(cn.bal<0?'−':'')+usd(Math.abs(cn.bal)))+df('هل يغطي الكفالة؟',cn.st==='full'?'نعم، '+covText_(cn):'لا، '+covText_(cn)):''}${ld?df('آخر تبرع',usd(donationGross_(ld))+' في '+dayAr_(ld.date)):''}${df('له كفيل على المنصة',flagged_(s)?'نعم':'لا')}${df('تاريخ بدء الكفالة',s.sponsorStart)}${df('تاريخ إيقاف الصندوق',s.stopDate)}${s.boxLink?`<div class="df full"><div class="k">رابط الصندوق</div><div class="vv"><a href="${esc(s.boxLink)}" target="_blank" rel="noopener">${ic('link')} فتح</a></div></div>`:''}</div></div>
@@ -3462,7 +3496,7 @@ const EduCampaigns = (function(){
     drawOverview();
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,agg,setPeriod:applyPeriod};
+  return {setData,render,PAGES,ELEMENTS,agg,setPeriod:applyPeriod,showDetail};
 })();
 
 /* =====================================================================
@@ -3626,14 +3660,14 @@ const EducationHub = (function(){
     if(id==='children'){
       const C=d.children||[]; const P=(d.extra&&d.extra.snap)||{}; const mi=n0(d.currentMonthIndex);
       const gotNow=C.filter(c=>(P[String(c.box)]||{}).active&&Array.isArray(c.amounts)&&n0(c.amounts[mi])>0).length;   /* النشطون فقط */
-      return {id,kind:'children',total:C.length,active:C.filter(c=>(P[String(c.box)]||{}).active).length,sponsored:C.filter(c=>{const p=P[String(c.box)]||{}; return p.active&&p.sponsored&&COV.now(p.monthly,p.bal).st!=='part';}).length,pre:preN(C.filter(c=>(P[String(c.box)]||{}).active).map(c=>[c.box,P[String(c.box)].monthly]),(d.extra&&d.extra.payments)||[]),cov:covFn(C.filter(c=>(P[String(c.box)]||{}).active).map(c=>[c.box,P[String(c.box)].monthly]),((d.extra&&d.extra.payments)||[]).map(p=>[p[0],p[1],p[2]])),gotNow,month:d.currentMonth||'',
+      return {id,kind:'children',pend:PEND.list(d),total:C.length,active:C.filter(c=>(P[String(c.box)]||{}).active).length,sponsored:C.filter(c=>{const p=P[String(c.box)]||{}; return p.active&&p.sponsored&&COV.now(p.monthly,p.bal).st!=='part';}).length,pre:preN(C.filter(c=>(P[String(c.box)]||{}).active).map(c=>[c.box,P[String(c.box)].monthly]),(d.extra&&d.extra.payments)||[]),cov:covFn(C.filter(c=>(P[String(c.box)]||{}).active).map(c=>[c.box,P[String(c.box)].monthly]),((d.extra&&d.extra.payments)||[]).map(p=>[p[0],p[1],p[2]])),gotNow,month:d.currentMonth||'',
         income:C.reduce((a,c)=>a+(Array.isArray(c.amounts)?c.amounts.reduce((x,y)=>x+n0(y),0):0),0),pb:((d.extra&&d.extra.payments)||[]).map(p=>[dayOf(p[1]),String(p[0])]),ledger:d.ledgerDaily||[],fin:d.financeDaily||[],
         pays:((d.extra&&d.extra.payments)||[]).map(p=>[dayOf(p[1]),n0(p[2]),n0(p[3])]),outsX:((d.extra&&d.extra.outgoing)||[]).map(o=>[dayOf(o[1]),n0(o[2]),String(o[3]||'')]),
         sync:0,readAt:tms(d.generated),genderKnown:pct(known(C,hasGender),C.length)};
     }
     if(id==='students'){
       const U=d.students||[]; const P=(d.extra&&d.extra.snap)||{}; const pays=(d.extra&&d.extra.payments)||[];
-      return {id,kind:'university',total:U.length,active:U.filter(s=>(P[String(s.box)]||{}).active).length,sponsored:U.filter(s=>{const p=P[String(s.box)]||{}, m=COV.num(p.monthly), rc=((d.extra&&d.extra.recurring)||[]).map(String).includes(String(s.box)); return p.active&&p.sponsored&&(rc?COV.now(m,p.bal).st!=='part':!(m>0&&COV.num(p.inn)>.5&&COV.num(p.inn)<m-.5));}).length,income:pays.reduce((a,p)=>a+n0(p[2]),0),
+      return {id,kind:'university',pend:PEND.list(d),total:U.length,active:U.filter(s=>(P[String(s.box)]||{}).active).length,sponsored:U.filter(s=>{const p=P[String(s.box)]||{}, m=COV.num(p.monthly), rc=((d.extra&&d.extra.recurring)||[]).map(String).includes(String(s.box)); return p.active&&p.sponsored&&(rc?COV.now(m,p.bal).st!=='part':!(m>0&&COV.num(p.inn)>.5&&COV.num(p.inn)<m-.5));}).length,income:pays.reduce((a,p)=>a+n0(p[2]),0),
         payments:pays.length,pb:pays.map(p=>[dayOf(p[1]),String(p[0])]),ledger:d.ledgerDaily||[],fin:d.financeDaily||[],don:pays.map(p=>[dayOf(p[1]),n0(p[2])]),pays:pays.map(p=>[dayOf(p[1]),n0(p[2]),n0(p[3])]),outsX:((d.extra&&d.extra.outgoing)||[]).map(o=>[dayOf(o[1]),n0(o[2]),String(o[3]||'')]),
         sync:0,readAt:tms(d.generated),genderKnown:pct(known(U,hasGender),U.length)};
     }
@@ -3668,6 +3702,7 @@ const EducationHub = (function(){
     const out=[]; const nm=nameOf(s.id);
     if(s.failed){ out.push({lvl:'mute',type:'data',txt:`«${nm}» غير مربوط بالنظام الجديد بعد، فأرقامه غير ظاهرة هنا.`}); return out; }
     const age=ageDays(s.sync); if(age!=null&&age>3) out.push({lvl:'warn',type:'data',txt:`«${nm}»: آخر مزامنة مع المنصة قبل ${age} يومًا، فالأرقام قد تكون قديمة.`});
+    if(s.pend&&s.pend.length){ const n=s.pend.length; out.push({lvl:'warn',type:'ops',go:'pend',txt:`«${nm}»: ${usd(s.pend.reduce((a,x)=>a+x.amt,0))} صُرفت من ${fmt(n)} ${arCount(n,['صندوق','صندوقين','صناديق','صندوقًا'])} ولم تنقل المالية ما يغطيها بعد.`}); }
     if(s.pre){ const c0=COV.cur(), mn=k=>MONTHS[+k.slice(5,7)-1], who=n=>arCount(n,['مستفيد واحد','مستفيدَين','مستفيدين','مستفيدًا']), W=n=>n<3?who(n):n+' '+who(n);
       if(s.pre.done) out.push({lvl:'warn',type:'ops',go:'done',txt:`«${nm}»: انتهى المبلغ المدفوع مقدّمًا عن ${W(s.pre.done)}، ولم تصل كفالة جديدة حتى ${mn(c0)}. ذكّروا الكفلاء.`});
       if(s.pre.end) out.push({lvl:'warn',type:'ops',go:'end',txt:`«${nm}»: ينتهي المبلغ المدفوع مقدّمًا عن ${W(s.pre.end)} في ${mn(c0)}. ذكّروا الكفلاء قبل بداية ${mn(PD.addM(c0,1))}.`}); }
@@ -4004,6 +4039,7 @@ const EducationHub = (function(){
     if(c&&c.negCount) A.push({n:money(-c.negAmt),t:`عجز في ${c.negCount} ${arCount(c.negCount,['حملة نشطة','حملتين نشطتين','حملات نشطة','حملة نشطة'])}`,p:`صُرف منها أكثر مما حُصِّل. أكبرها «${esc(w0.name)}»: <span class="num">${money(-w0.bal)}</span>.`,g:'فتح الحملات',go:"Platform.openProject('campaigns')"});
     if(un>0){ const w=L.slice().sort((a,b)=>(b.active-b.sponsored)-(a.active-a.sponsored))[0]; A.push({n:fmt(un),t:'نشطون غير مكفولين',p:`أكثرهم في ${esc(shortOf(w.id))}: ${fmt(w.active-w.sponsored)} من ${fmt(w.active)}.`,g:'عرض أسمائهم',go:`EducationHub.unsponsored('${w.id}')`}); }
     if(ch&&ch.active-ch.gotNow>0) A.push({w:1,n:fmt(ch.active-ch.gotNow),t:`${arCount(ch.active-ch.gotNow,['طفل','طفلان','أطفال','طفلًا'])} بلا دفعة في ${esc(ch.month||'هذا الشهر')}`,p:`من ${fmt(ch.active)} نشطًا في الطفولة المكسورة، حتى اليوم.`,g:'فتح المشروع',go:"Platform.openProject('children')"});
+    { const W=LIST.flatMap(p=>((S[p.id]||{}).pend||[])), od=W.filter(x=>x.days>PEND.OLD).length; if(W.length) A.push({w:1,n:usd(sumArr(W,x=>x.amt)),t:'بانتظار نقل المالية',p:`صُرفت من ${fmt(W.length)} ${arCount(W.length,['صندوق','صندوقين','صناديق','صندوقًا'])} ولم يصل ما يغطيها${od?`، ${fmt(od)} منها منذ أكثر من شهر`:''}.`,g:'عرض القائمة',go:'Find.pending()'}); }
     LIST.forEach(p=>{ const s=S[p.id]; if(s) issuesFor(s).filter(i=>i.lvl==='bad').forEach(i=>A.push({n:'!',t:esc(i.txt),p:'',g:'فتح المشروع',go:`Platform.openProject('${p.id}')`})); });
     const data=[]; LIST.forEach(p=>{ const s=S[p.id]; if(s) issuesFor(s).filter(i=>i.type==='data').forEach(i=>data.push(i)); });
     return `<section class="xp"><h2>يحتاج متابعتك</h2>${A.map(a=>`<button type="button" class="xact${a.w?' w':''}" onclick="${a.go}"><div class="a"><b>${a.n}</b><span>${a.t}</span></div><p>${a.p} <em>${a.g}</em></p></button>`).join('')||'<p style="color:var(--text2)">لا شيء يحتاج متابعة الآن.</p>'}
@@ -4205,6 +4241,49 @@ const EducationHub = (function(){
     state:()=>({S,LIST,ready:CORE.every(id=>S[id])&&ARCH.every(id=>S[id]),issues:issuesFor}),ensure:()=>{ if(!loadedOnce){ loadedOnce=true; load(false); } }};
 })();
 
+/* ============ البحث برقم الصندوق في كل المشاريع ============
+   رقم الصندوق لا يتكرّر بين المشاريع. أرقام الحملات ترقيم آخر، فقد يطابق الرقم صندوقًا وحملة معًا فنعرض الاثنين */
+const Find=(function(){
+  const KIND={children:['طفولة','مشروع الطفولة المكسورة'],students:['جامعة','مشروع الطلبة الجامعيين'],school:['مدرسة','مدرسة ملهم للأيتام'],school_gaza:['مدرسة','مدرسة غزة'],school_fahd:['مدرسة','مدرسة فهد الراعي، مشروع منتهٍ'],school_arsal:['مدرسة','مدرسة عرسال، مشروع منتهٍ'],campaigns:['حملة','حملات التعليم']};
+  const IDS=Object.keys(KIND); let q='', bad=[], run=0;
+  const neg=v=>`<bdi>${v<0?'−':''}${usd(Math.abs(v))}</bdi>`;
+  const digits=s=>String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
+  const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+  function rows(id,d){
+    if(id==='campaigns') return (d.campaigns||[]).map(c=>({id,box:String(c.id),name:c.name||'',on:c.status==='نشطة',st:c.status||'',bal:n0(c.balance),sub:''}));
+    const P=(d.extra&&d.extra.snap)||null;
+    return (d.children||d.students||[]).map(s=>{ const p=P&&P[String(s.box)], on=p?!!p.active:s.isActive===true; return {id,box:String(s.box),name:s.name||'بلا اسم',on,st:on?'نشط':'غير نشط',bal:p?n0(p.bal):n0(s.remainingBalance!=null?s.remainingBalance:s.balance),sub:s.university||s.city||''}; });
+  }
+  async function all(){ bad=[]; const R=await Promise.all(IDS.map(async id=>{ let d=null; try{ d=await Platform.fetchExtra(id); }catch(_){} if(!d||d.ok===false||d.source==='none'){ bad.push(KIND[id][1]); return []; } return rows(id,d); })); return R.flat(); }
+  const item=(x,i)=>`<button type="button" data-box="${esc(x.box)}" data-i="${i}"><span><b>${esc(x.name)}</b><small><b style="display:inline;color:var(--text);font-size:.86rem">${KIND[x.id][0]}</b>، ${esc(KIND[x.id][1])}</small><small>${[x.id==='campaigns'?'حملة رقم '+esc(x.box):'صندوق '+esc(x.box),x.sub&&esc(x.sub)].filter(Boolean).join('، ')}</small></span><span class="sd num${x.on?'':' no'}"><b>${neg(x.bal)}</b><small>${esc(x.st)}</small></span>${ic('chev')}</button>`;
+  function back(f){ const dh=document.querySelector('#drawerContent .dh'); if(!dh||!$('#drawer').classList.contains('open')) return; const b=document.createElement('button'); b.type='button'; b.className='bk'; b.textContent=f===open?'رجوع إلى البحث':'رجوع إلى القائمة'; b.onclick=()=>f(true); dh.prepend(b); }
+  async function go(id,box,from){ Platform.closeDrawer(); await Platform.openProject(id); if(id==='campaigns') EduCampaigns.showDetail(box); else OrphansSchoolProject.openCard(box); $('#drawer').scrollTop=0; back(from); }
+  async function search(){
+    const box=$('#fdL'); if(!box) return; const my=++run, s=digits(q).replace(/[#\s]+/g,' ').trim();
+    if(!s){ box.innerHTML='<p style="color:var(--text2);line-height:1.8">اكتب رقم الصندوق لتعرف لمن هو وفي أي مشروع. يمكنك البحث بالاسم أيضًا.</p>'; return; }
+    box.innerHTML='<p style="color:var(--text2)">جارٍ البحث…</p>'; const A=await all(); if(my!==run||!$('#fdL')) return;
+    const num=/^\d+$/.test(s), w=norm(s).split(' '), short=!num&&norm(s).length<3; let L=num?A.filter(x=>x.box===String(+s)):short?[]:A.filter(x=>{ const n=norm(x.name); return w.every(k=>n.includes(k)); });
+    if(!num) L.sort((a,b)=>b.on-a.on); const n=L.length; L=L.slice(0,40);
+    const miss=bad.length?`<p style="color:var(--warn);line-height:1.8">لم تُحمَّل بيانات: ${esc(bad.join('، '))}. قد تكون النتيجة ناقصة.</p>`:'';
+    $('#fdL').innerHTML=miss+(L.length?L.map(item).join('')+(n>40?`<p style="color:var(--text2)">ظهر أول 40 من ${fmt(n)}. اكتب الاسم كاملًا لتضييق النتيجة.</p>`:''):short?'<p style="color:var(--text2)">اكتب ثلاثة أحرف على الأقل.</p>':num?`<p style="line-height:1.9"><b>لا يوجد صندوق بالرقم ${esc(s)} في مشاريع التعليم.</b><br><span style="color:var(--text2)">قد يكون صندوقًا أُضيف اليوم، أو رقم كفالة يتيم من قسم آخر.</span></p>`:'<p>لا يوجد اسم مطابق.</p>');
+    $('#fdL').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b){ const x=L[+b.dataset.i]; go(x.id,x.box,open); } };
+  }
+  function open(keep){
+    if(keep!==true) q='';
+    Platform.openDrawer('','؟','ابحث عن رقم','في كل مشاريع التعليم والحملات','',`<div class="nml"><input type="search" id="fdQ" placeholder="رقم الصندوق أو الاسم" aria-label="رقم الصندوق أو الاسم" autocomplete="off" enterkeyhint="search"><div id="fdL" aria-live="polite"></div></div>`);
+    $('#drawer').scrollTop=0; const i=$('#fdQ'); i.value=q; let t; i.oninput=()=>{ q=i.value; clearTimeout(t); t=setTimeout(search,180); }; i.focus({preventScroll:true}); if(document.activeElement!==i) setTimeout(()=>{ if(i.isConnected) i.focus({preventScroll:true}); },260); search();
+  }
+  /* كل المبالغ المعلّقة في قائمة واحدة، الأقدم أولًا */
+  async function pending(){
+    const G=await Promise.all(['children','students'].map(async id=>{ let d=null; try{ d=await Platform.fetchExtra(id); }catch(_){} return PEND.list(d).map(x=>Object.assign(x,{id})); }));
+    const L=G.flat().sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
+    Platform.openDrawer('','$',`بانتظار نقل المالية: ${usd(L.reduce((a,x)=>a+x.amt,0))}`,`${fmt(L.length)} ${arCount(L.length,['صندوق','صندوقان','صناديق','صندوقًا'])}. الأقدم أولًا`,'',`<div class="nml"><p style="color:var(--text2);line-height:1.8;margin:0 0 10px">صُرفت هذه المبالغ للمستفيدين، ولم يصل إلى صناديقهم ما يغطيها بعد. يختفي الاسم من القائمة عندما يعود رصيده إلى الصفر.</p>${L.length?`<button type="button" class="btn dl" id="pdDl">${ic('file')} تنزيل هذه القائمة</button>`:'<p>لا شيء معلّق الآن.</p>'}<div id="pdL">${L.map((x,i)=>`<button type="button" data-box="${esc(x.box)}" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(KIND[x.id][1])}، صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small><small>آخر صرف ${usd(x.items[0].paid)} في ${PEND.day(x.items[0].date)}</small></span><span class="sd num${x.days>PEND.OLD?' no':''}"><b>${usd(x.amt)}</b><small>${PEND.ago(x.days)}</small></span>${ic('chev')}</button>`).join('')}</div></div>`);
+    $('#drawer').scrollTop=0; if($('#pdDl')) $('#pdDl').onclick=()=>Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(x=>[x.box,x.name,KIND[x.id][1],x.amt,x.since,x.days,x.active?'نشط':'غير نشط',PEND.ws(x.box)])],'بانتظار نقل المالية');
+    $('#pdL').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b){ const x=L[+b.dataset.i]; go(x.id,x.box,pending); } };
+  }
+  return {open,pending};
+})();
+
 /* ============ مركز التنبيهات ============
    تنبيهات تُحسب من أرقام المشاريع نفسها (لا أرقام جديدة). تظهر في الجرس، وكإشعار على الجهاز عند فتح التطبيق،
    وكشارة على أيقونة التطبيق المثبّت. الإشعار والتطبيق مغلق يحتاج خادمًا خارجيًا (غير متوفر الآن). */
@@ -4257,7 +4336,7 @@ const Alerts=(function(){
   }
 
   /* «عرض» يفتح المشروع، وتذكير المدفوع مقدّمًا يفتح قائمة أسمائه مباشرة */
-  async function show(id,go){ Platform.closeDrawer(); await Platform.openProject(id); if(go) OrphansSchoolProject.openNames('pre',go,true); }
+  async function show(id,go){ Platform.closeDrawer(); await Platform.openProject(id); if(go==='pend') OrphansSchoolProject.openNames('pend','all',true); else if(go) OrphansSchoolProject.openNames('pre',go,true); }
   function markAll(){
     const seen=store('dash_alert_seen')||{}, now=Date.now();
     (cur?cur.items:[]).forEach(a=>{ seen[a.key]={t:now}; });
