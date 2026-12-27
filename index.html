@@ -72,7 +72,7 @@ svg{display:block}
 .src.live{background:var(--oksoft);color:var(--ok)}
 .ib{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;display:grid;place-items:center;transition:.14s;font-size:1.05rem}
 .ib:hover{border-color:var(--brand);color:var(--brand)}
-.ib.fnb{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px;font:inherit;font-size:.86rem;font-weight:600;white-space:nowrap}.share .fnb{display:none}
+.ib.fnb{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px;font:inherit;font-size:.86rem;font-weight:600;white-space:nowrap}.share .fnb{display:none}.pdn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer}.xt tr:hover .pdn{text-decoration:underline}
 @media(max-width:980px){.ib.fnb{width:44px;height:44px;padding:0;justify-content:center}.fnb span{display:none}}
 
 /* ---- shell ---- */
@@ -3625,6 +3625,7 @@ const EducationHub = (function(){
   const PAGES=[
     {id:'overview',label:'ملخص القسم',icon:'gauge'},
     {id:'report',label:'التقرير المالي',icon:'wallet'},
+    {id:'pending',label:'بانتظار المالية',icon:'clock'},
   ];
   const ELEMENTS={kpis:[],charts:[]};
   const LIST=[
@@ -4186,8 +4187,33 @@ const EducationHub = (function(){
       <p style="color:var(--text3);font-size:.78rem;margin:8px 0 0">المصدر: بيانات كل مشروع نفسها (تبرعات وحركات صرف بتاريخها)، فالأرقام هنا تطابق تبويبات المشاريع. تشمل مدرستي فهد الراعي وعرسال المؤرشفتين.</p>`;
   }
 
+  /* ===== تبويب: دُفع للمستفيد ولم تنقل المالية المبلغ من الحملة إلى صندوقه ===== */
+  let pP='', pO=false;
+  const pendAll=()=>LIST.flatMap(p=>((S[p.id]||{}).pend||[]).map(x=>Object.assign({},x,{id:p.id}))).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
+  const pendSel=()=>pendAll().filter(x=>(!pP||x.id===pP)&&(!pO||x.days>PEND.OLD));
+  const pendN=id=>id==='children'?'الطفولة المكسورة':'الطلبة الجامعيون';
+  function pendSet(k,v){ if(k==='p') pP=v; else pO=v; paintPend(); }
+  function pendCsv(){ const L=pendSel(); Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(x=>[x.box,x.name,pendN(x.id),x.amt,x.since,x.days,x.active?'نشط':'غير نشط',PEND.ws(x.box)])],'بانتظار نقل المالية'); }
+  function paintPend(){
+    const el=$('#hubPend'); if(!el) return;
+    const W=['children','students'], wait=W.filter(id=>!S[id]), bad=W.filter(id=>S[id]&&S[id].failed);
+    if(wait.length){ el.innerHTML='<div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع الأسماء…</b></div>'; return; }
+    const A=pendAll(), L=pendSel(), box=n=>`${fmt(n)} ${arCount(n,['صندوق','صندوقين','صناديق','صندوقًا'])}`, sum=l=>usd(sumArr(l,x=>x.amt)), od=A.filter(x=>x.days>PEND.OLD);
+    const sg=(on,k,v,l)=>`<button type="button" class="seg-btn${on?' on':''}" aria-pressed="${on}" onclick="EducationHub.pendSet('${k}',${typeof v==='string'?`'${v}'`:v})">${l}</button>`;
+    const miss=bad.length?`<p style="color:var(--bad);font-weight:700">تعذّر تحميل بيانات: ${bad.map(pendN).join('، ')}. القائمة ناقصة، اضغط «تحديث الأرقام».</p>`:'';
+    if(!A.length){ el.innerHTML=miss+(bad.length?'':'<section class="xp"><h2>لا شيء معلّق الآن</h2><div class="xs">كل ما دُفع للمستفيدين وصل ما يغطيه إلى صناديقهم.</div></section>'); return; }
+    el.innerHTML=`${miss}<section class="xp" style="margin-bottom:16px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="num" style="font-size:2.3rem;line-height:1.2">${sum(A)}</b><span style="color:var(--text2)">في ${box(A.length)}</span></div>
+      <p style="margin:8px 0 0;line-height:1.8">دُفعت هذه المبالغ للمستفيدين، ولم تنقلها المالية بعد من الحملة إلى صناديقهم. يختفي الاسم وحده بعد النقل.</p>
+      ${od.length?`<p style="margin:6px 0 0;color:var(--bad);font-weight:700">${box(od.length)} تنتظر منذ أكثر من شهر، ومجموعها ${sum(od)}.</p>`:''}</section>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div class="seg" role="group" aria-label="المشروع">${sg(!pP,'p','','الكل')}${W.map(id=>sg(pP===id,'p',id,pendN(id))).join('')}</div>
+        <div class="seg" role="group" aria-label="مدة الانتظار">${sg(!pO,'o',false,'كل المدد')}${sg(pO,'o',true,'أكثر من شهر')}</div>
+        ${L.length?`<button type="button" class="btn" style="margin-inline-start:auto" onclick="EducationHub.pendCsv()">${ic('file')} تنزيل هذه القائمة</button>`:''}</div>
+      <section class="xp">${L.length?`<p style="margin:0 0 12px;color:var(--text2)">${box(L.length)}، المجموع <b class="num" style="color:var(--text)">${sum(L)}</b>. الأقدم أولًا، واضغط الاسم لفتح بطاقته.</p>
+        <table class="xt"><thead><tr><th>الاسم</th><th class="hide-s">المشروع</th><th class="hide-s">آخر دفعة له</th><th>المعلّق</th><th>ينتظر</th><th class="hide-s">رقم طلب الدفع</th></tr></thead><tbody>${L.map(x=>`<tr onclick="Find.card('${x.id}','${esc(x.box)}')"><td><button type="button" class="pdn">${esc(x.name)}</button><small style="display:block;color:var(--text2)">صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small></td><td class="hide-s">${pendN(x.id)}</td><td class="hide-s"><span class="num">${usd(x.items[0].paid)}</span> في ${PEND.day(x.items[0].date)}</td><td class="num"><b>${usd(x.amt)}</b></td><td${x.days>PEND.OLD?' style="color:var(--bad)"':''}><span style="white-space:nowrap">${PEND.ago(x.days)}</span></td><td class="hide-s"><a style="white-space:nowrap" href="${PEND.ws(x.box)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('link')} في الورشة</a></td></tr>`).join('')}</tbody></table>`:'<p style="margin:0;color:var(--text2)">لا أسماء ضمن هذا الاختيار.</p>'}</section>`;
+  }
+
   function paint(){
-    paintReport();
+    paintReport(); paintPend();
     const body=$('#hubBody'); if(!body) return;
     const ready=CORE.every(id=>S[id])&&ARCH.every(id=>S[id]);
     if(!ready){ body.innerHTML=`${freshBar()}<div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع أرقام المشاريع…</b></div>`; return; }
@@ -4231,13 +4257,14 @@ const EducationHub = (function(){
   function render(host){
     host.innerHTML=`<section class="page active" data-page="overview">
       <div id="hubBody"><div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع أرقام المشاريع…</b></div></div></section>
-      <section class="page" data-page="report"><div class="phead"><div><div class="eb">قسم التعليم · فريق ملهم</div><h1>التقرير المالي</h1></div><button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div><div id="hubReport"></div></section>`;
+      <section class="page" data-page="report"><div class="phead"><div><div class="eb">قسم التعليم · فريق ملهم</div><h1>التقرير المالي</h1></div><button class="btn" type="button" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div><div id="hubReport"></div></section>
+      <section class="page" data-page="pending"><div class="phead"><div><h1>بانتظار نقل المالية</h1></div><button class="btn" type="button" style="margin-inline-start:auto" onclick="EducationHub.refresh()">${ic('trend')} تحديث الأرقام</button></div><div id="hubPend"></div></section>`;
     paint(); if(!loadedOnce||Object.keys(S).length<LIST.length){ loadedOnce=true; load(false); }
     /* مرة واحدة لكل جلسة: تحديث خلفي من المنصة حتى لا نعتمد على نسخة مخزّنة قديمة (تبقى الأرقام ظاهرة أثناء ذلك) */
     if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,agg:()=>({}),
+  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,pendSet,pendCsv,agg:()=>({}),
     state:()=>({S,LIST,ready:CORE.every(id=>S[id])&&ARCH.every(id=>S[id]),issues:issuesFor}),ensure:()=>{ if(!loadedOnce){ loadedOnce=true; load(false); } }};
 })();
 
@@ -4273,15 +4300,9 @@ const Find=(function(){
     Platform.openDrawer('','؟','ابحث عن رقم','في كل مشاريع التعليم والحملات','',`<div class="nml"><input type="search" id="fdQ" placeholder="رقم الصندوق أو الاسم" aria-label="رقم الصندوق أو الاسم" autocomplete="off" enterkeyhint="search"><div id="fdL" aria-live="polite"></div></div>`);
     $('#drawer').scrollTop=0; const i=$('#fdQ'); i.value=q; let t; i.oninput=()=>{ q=i.value; clearTimeout(t); t=setTimeout(search,180); }; i.focus({preventScroll:true}); if(document.activeElement!==i) setTimeout(()=>{ if(i.isConnected) i.focus({preventScroll:true}); },260); search();
   }
-  /* كل المبالغ المعلّقة في قائمة واحدة، الأقدم أولًا */
-  async function pending(){
-    const G=await Promise.all(['children','students'].map(async id=>{ let d=null; try{ d=await Platform.fetchExtra(id); }catch(_){} return PEND.list(d).map(x=>Object.assign(x,{id})); }));
-    const L=G.flat().sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
-    Platform.openDrawer('','$',`بانتظار نقل المالية: ${usd(L.reduce((a,x)=>a+x.amt,0))}`,`${fmt(L.length)} ${arCount(L.length,['صندوق','صندوقان','صناديق','صندوقًا'])}. الأقدم أولًا`,'',`<div class="nml"><p style="color:var(--text2);line-height:1.8;margin:0 0 10px">صُرفت هذه المبالغ للمستفيدين، ولم يصل إلى صناديقهم ما يغطيها بعد. يختفي الاسم من القائمة عندما يعود رصيده إلى الصفر.</p>${L.length?`<button type="button" class="btn dl" id="pdDl">${ic('file')} تنزيل هذه القائمة</button>`:'<p>لا شيء معلّق الآن.</p>'}<div id="pdL">${L.map((x,i)=>`<button type="button" data-box="${esc(x.box)}" data-i="${i}"><span><b>${esc(x.name)}</b><small>${esc(KIND[x.id][1])}، صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small><small>آخر صرف ${usd(x.items[0].paid)} في ${PEND.day(x.items[0].date)}</small></span><span class="sd num${x.days>PEND.OLD?' no':''}"><b>${usd(x.amt)}</b><small>${PEND.ago(x.days)}</small></span>${ic('chev')}</button>`).join('')}</div></div>`);
-    $('#drawer').scrollTop=0; if($('#pdDl')) $('#pdDl').onclick=()=>Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(x=>[x.box,x.name,KIND[x.id][1],x.amt,x.since,x.days,x.active?'نشط':'غير نشط',PEND.ws(x.box)])],'بانتظار نقل المالية');
-    $('#pdL').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b){ const x=L[+b.dataset.i]; go(x.id,x.box,pending); } };
-  }
-  return {open,pending};
+  /* تبويب «بانتظار المالية» في لوحة القسم. مشترك بين بند المتابعة وزر الرجوع من البطاقة */
+  async function pending(){ Platform.closeDrawer(); if(!$('#hubPend')) await Platform.openProject('edu'); Platform.goPage('pending'); }
+  return {open,pending,card:(id,box)=>go(id,box,pending)};
 })();
 
 /* ============ مركز التنبيهات ============
