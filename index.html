@@ -4188,28 +4188,31 @@ const EducationHub = (function(){
   }
 
   /* ===== تبويب: دُفع للمستفيد ولم تنقل المالية المبلغ من الحملة إلى صندوقه ===== */
-  let pP='', pO=false;
+  /* فترته مستقلة وتبدأ بـ«كل الفترة»: لو تبعت «آخر 30 يومًا» لاختفت أقدم المبالغ، وهي الأهم هنا */
+  let pP='', pF='', pT='';
   const pendAll=()=>LIST.flatMap(p=>((S[p.id]||{}).pend||[]).map(x=>Object.assign({},x,{id:p.id}))).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
-  const pendSel=()=>pendAll().filter(x=>(!pP||x.id===pP)&&(!pO||x.days>PEND.OLD));
+  /* الفترة بحسب تاريخ الدفع للمستفيد: نعدّ من مبلغه المعلّق ما دُفع خلالها فقط */
+  const pendSel=()=>pendAll().filter(x=>!pP||x.id===pP).map(x=>{ if(!pF&&!pT) return x; const I=x.items.filter(i=>(!pF||i.date>=pF)&&(!pT||i.date<=pT)); if(!I.length) return null; const since=I[I.length-1].date; return Object.assign({},x,{items:I,amt:sumArr(I,i=>i.due),since,days:Math.max(0,Math.floor((Date.now()-Date.parse(since+'T00:00:00'))/864e5))}); }).filter(Boolean).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
   const pendN=id=>id==='children'?'الطفولة المكسورة':'الطلبة الجامعيون';
-  function pendSet(k,v){ if(k==='p') pP=v; else pO=v; paintPend(); }
+  function pendSet(v){ pP=v; paintPend(); }
+  function pendPer(){ pF=$('#hubPFromP').value; pT=$('#hubPToP').value; paintPend(); }
   function pendCsv(){ const L=pendSel(); Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(x=>[x.box,x.name,pendN(x.id),x.amt,x.since,x.days,x.active?'نشط':'غير نشط',PEND.ws(x.box)])],'بانتظار نقل المالية'); }
   function paintPend(){
     const el=$('#hubPend'); if(!el) return;
     const W=['children','students'], wait=W.filter(id=>!S[id]), bad=W.filter(id=>S[id]&&S[id].failed);
     if(wait.length){ el.innerHTML='<div class="empty" style="padding:60px"><div class="spin" style="margin:0 auto 14px"></div><b>جارٍ جمع الأسماء…</b></div>'; return; }
     const A=pendAll(), L=pendSel(), box=n=>`${fmt(n)} ${arCount(n,['صندوق','صندوقين','صناديق','صندوقًا'])}`, sum=l=>usd(sumArr(l,x=>x.amt)), od=A.filter(x=>x.days>PEND.OLD);
-    const sg=(on,k,v,l)=>`<button type="button" class="seg-btn${on?' on':''}" aria-pressed="${on}" onclick="EducationHub.pendSet('${k}',${typeof v==='string'?`'${v}'`:v})">${l}</button>`;
+    const sg=(v,l)=>`<button type="button" class="seg-btn${pP===v?' on':''}" aria-pressed="${pP===v}" onclick="EducationHub.pendSet('${v}')">${l}</button>`;
     const miss=bad.length?`<p style="color:var(--bad);font-weight:700">تعذّر تحميل بيانات: ${bad.map(pendN).join('، ')}. القائمة ناقصة، اضغط «تحديث الأرقام».</p>`:'';
     if(!A.length){ el.innerHTML=miss+(bad.length?'':'<section class="xp"><h2>لا شيء معلّق الآن</h2><div class="xs">كل ما دُفع للمستفيدين وصل ما يغطيه إلى صناديقهم.</div></section>'); return; }
     el.innerHTML=`${miss}<section class="xp" style="margin-bottom:16px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="num" style="font-size:2.3rem;line-height:1.2">${sum(A)}</b><span style="color:var(--text2)">في ${box(A.length)}</span></div>
       <p style="margin:8px 0 0;line-height:1.8">دُفعت هذه المبالغ للمستفيدين، ولم تنقلها المالية بعد من الحملة إلى صناديقهم. يختفي الاسم وحده بعد النقل.</p>
       ${od.length?`<p style="margin:6px 0 0;color:var(--bad);font-weight:700">${box(od.length)} تنتظر منذ أكثر من شهر، ومجموعها ${sum(od)}.</p>`:''}</section>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div class="seg" role="group" aria-label="المشروع">${sg(!pP,'p','','الكل')}${W.map(id=>sg(pP===id,'p',id,pendN(id))).join('')}</div>
-        <div class="seg" role="group" aria-label="مدة الانتظار">${sg(!pO,'o',false,'كل المدد')}${sg(pO,'o',true,'أكثر من شهر')}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div class="seg" role="group" aria-label="المشروع">${sg('','الكل')}${W.map(id=>sg(id,pendN(id))).join('')}</div>
+        <div class="xper" style="margin:0"><label><input type="date" aria-label="من تاريخ" id="hubPFromP" value="${esc(pF)}" onchange="EducationHub.pendPer()"></label><label><input type="date" aria-label="إلى تاريخ" id="hubPToP" value="${esc(pT)}" onchange="EducationHub.pendPer()"></label><div class="pd" data-f="hubPFromP" data-t="hubPToP"></div></div>
         ${L.length?`<button type="button" class="btn" style="margin-inline-start:auto" onclick="EducationHub.pendCsv()">${ic('file')} تنزيل هذه القائمة</button>`:''}</div>
       <section class="xp">${L.length?`<p style="margin:0 0 12px;color:var(--text2)">${box(L.length)}، المجموع <b class="num" style="color:var(--text)">${sum(L)}</b>. الأقدم أولًا، واضغط الاسم لفتح بطاقته.</p>
-        <table class="xt"><thead><tr><th>الاسم</th><th class="hide-s">المشروع</th><th class="hide-s">آخر دفعة له</th><th>المعلّق</th><th>ينتظر</th><th class="hide-s">رقم طلب الدفع</th></tr></thead><tbody>${L.map(x=>`<tr onclick="Find.card('${x.id}','${esc(x.box)}')"><td><button type="button" class="pdn">${esc(x.name)}</button><small style="display:block;color:var(--text2)">صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small></td><td class="hide-s">${pendN(x.id)}</td><td class="hide-s"><span class="num">${usd(x.items[0].paid)}</span> في ${PEND.day(x.items[0].date)}</td><td class="num"><b>${usd(x.amt)}</b></td><td${x.days>PEND.OLD?' style="color:var(--bad)"':''}><span style="white-space:nowrap">${PEND.ago(x.days)}</span></td><td class="hide-s"><a style="white-space:nowrap" href="${PEND.ws(x.box)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('link')} في الورشة</a></td></tr>`).join('')}</tbody></table>`:'<p style="margin:0;color:var(--text2)">لا أسماء ضمن هذا الاختيار.</p>'}</section>`;
+        <table class="xt"><thead><tr><th>الاسم</th><th class="hide-s">المشروع</th><th class="hide-s">آخر دفعة له</th><th>المعلّق</th><th>ينتظر</th><th class="hide-s">رقم طلب الدفع</th></tr></thead><tbody>${L.map(x=>`<tr onclick="Find.card('${x.id}','${esc(x.box)}')"><td><button type="button" class="pdn">${esc(x.name)}</button><small style="display:block;color:var(--text2)">صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small></td><td class="hide-s">${pendN(x.id)}</td><td class="hide-s"><span class="num">${usd(x.items[0].paid)}</span> في ${PEND.day(x.items[0].date)}</td><td class="num"><b>${usd(x.amt)}</b></td><td${x.days>PEND.OLD?' style="color:var(--bad)"':''}><span style="white-space:nowrap">${PEND.ago(x.days)}</span></td><td class="hide-s"><a style="white-space:nowrap" href="${PEND.ws(x.box)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('link')} في الورشة</a></td></tr>`).join('')}</tbody></table>`:'<p style="margin:0;color:var(--text2)">لا مبالغ معلّقة دُفعت خلال هذه الفترة.</p>'}</section>`;
   }
 
   function paint(){
@@ -4264,7 +4267,7 @@ const EducationHub = (function(){
     if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,pendSet,pendCsv,agg:()=>({}),
+  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,pendSet,pendPer,pendCsv,agg:()=>({}),
     state:()=>({S,LIST,ready:CORE.every(id=>S[id])&&ARCH.every(id=>S[id]),issues:issuesFor}),ensure:()=>{ if(!loadedOnce){ loadedOnce=true; load(false); } }};
 })();
 
