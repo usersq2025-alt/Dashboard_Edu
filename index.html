@@ -166,7 +166,12 @@ svg{display:block}
 .qq{padding:14px 0;border-top:1px solid var(--line)} .qt{font-weight:800;line-height:1.7} .qm{font-size:.84rem;color:var(--text2);line-height:1.7;margin-top:2px}
 .qo{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} .qo .btn{min-height:44px} .qo .btn[aria-pressed="true"]{background:var(--brandsoft,var(--bg2));border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .qq textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);color:var(--text);resize:vertical;margin-bottom:10px}
-.qq>.btn.pri{min-height:44px} .qa{margin-top:4px;color:var(--ok);font-weight:800;line-height:1.7} .qe{font:inherit;font-weight:800;background:none;border:0;color:var(--brand);cursor:pointer;padding:8px 4px}
+.qq>.btn.pri{min-height:44px} .qa{margin-top:4px;color:var(--ok);font-weight:800;line-height:1.7} .fub{font:inherit;background:none;border:0;padding:6px 0;text-align:start;cursor:pointer;color:var(--text)}.ful b{display:block;font-size:.86rem;line-height:1.5}.ful small{display:block;color:var(--text2);font-size:.78rem}.ful.ok b{color:var(--ok)}.ful.no b,.ful.no small{color:var(--bad)}
+.fun{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:700;font-size:.86rem;white-space:nowrap}.fun svg{width:15px;height:15px}.fub:hover .fun,.fub:hover b{text-decoration:underline}.fub:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+.fuw{display:block;width:100%;box-sizing:border-box;font:inherit;font-weight:400;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);color:var(--text);margin:6px 0 10px}.fuf{border-top:0;padding-top:4px}
+.fux{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fuh{margin-top:14px}.fuh>div{padding:10px 0;border-top:1px solid var(--line);line-height:1.6;font-size:.9rem}.fuh small{color:var(--text2)}.fuh p{margin:2px 0 0;color:var(--text2);padding:0}
+.xaw{border-top:1px solid var(--line2);padding-bottom:7px}.xaw:first-of-type{border-top:0}.xaw .xact{border-top:0;padding-bottom:2px}.only-s{display:none}@media(max-width:720px){.only-s{display:block}}
+.qe{font:inherit;font-weight:800;background:none;border:0;color:var(--brand);cursor:pointer;padding:8px 4px}
 .btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)} .btn.gold:hover{filter:brightness(1.06);color:#fff}
 
 /* ---- cards ---- */
@@ -2952,7 +2957,7 @@ const OrphansSchoolProject = (function(){
     const mo=yearMonths_(s);
     const cells=MONTHS.map((mn,i)=>{const v=n0(mo[mn]);return `<div class="dm ${v?(v<n0(s.monthlyAmount)*COV.TOL?'h':'p'):'b'}"><small>${MSHORT[i]}</small>${v?usd(v):'—'}</div>`;}).join('');
     Platform.openDrawer(m?'':(f?'f':''),(s.name||'؟').charAt(0),s.name,`صندوق #${esc(s.box)} · ${esc(s.city||'—')} · ${esc(s.gender||'غير محدد')}`,st,`
-      ${pendHtml_(s)}<div class="ds"><h4>${ic('id')} معلومات أساسية</h4><div class="dg">${df('الاسم الثلاثي',s.name)}${df('اسم الأم',s.motherName)}${df('الجنس',s.gender)}${df('تاريخ الميلاد',s.birthdate)}${df('العمر',s.age)}${df('رقم التواصل',s.phone)}</div></div>
+      ${pendHtml_(s)}${Follow.card(s.box,s.name,$('#topProjectName').textContent.trim(),pendOf_(s))}<div class="ds"><h4>${ic('id')} معلومات أساسية</h4><div class="dg">${df('الاسم الثلاثي',s.name)}${df('اسم الأم',s.motherName)}${df('الجنس',s.gender)}${df('تاريخ الميلاد',s.birthdate)}${df('العمر',s.age)}${df('رقم التواصل',s.phone)}</div></div>
       <div class="ds"><h4>${ic('pin')} السكن</h4><div class="dg">${df('المدينة',s.city)}${df('نازح/مقيم',s.displaced)}</div></div>
       <div class="ds"><h4>${ic('cap')} الصحة والتعليم</h4><div class="dg">${df('الحالة الصحية',s.healthStatus)}${s.once?df('الجامعة',s.university)+df('التخصص',s.major)+df('السنة الدراسية',s.grade)+df('نوع القبول',s.admissionType):df('الصف الدراسي',s.grade)+df('الفوج',s.cohort)}</div></div>
       <div class="ds"><h4>${ic('heart')} ${s.recur?'كفالة متكررة، حالة خاصة':s.once?'الكفالة، لمرة واحدة':'الكفالة'}</h4><div class="dg">${s.once&&n0(s.monthlyAmount)?df('مبلغ الكفالة',usd(s.monthlyAmount))+(s.recur?'':df('وصل منه',usd(onceOf_(s).got))+df('ينقص لإكماله',onceOf_(s).full?'اكتمل':usd(onceOf_(s).left))):''}${mth?df('مبلغ الكفالة الشهرية',n0(s.monthlyAmount)?usd(s.monthlyAmount):'غير مسجّل')+df('المطلوب في الصندوق بعد حسم 22%',cn.need?usd(cn.need):'—')+df('رصيد الصندوق الآن',(cn.bal<0?'−':'')+usd(Math.abs(cn.bal)))+df('هل يغطي الكفالة؟',cn.st==='full'?'نعم، '+covText_(cn):'لا، '+covText_(cn)):''}${ld?df('آخر تبرع',usd(donationGross_(ld))+' في '+dayAr_(ld.date)):''}${df('له كفيل على المنصة',flagged_(s)?'نعم':'لا')}${df('تاريخ بدء الكفالة',s.sponsorStart)}${df('تاريخ إيقاف الصندوق',s.stopDate)}${s.boxLink?`<div class="df full"><div class="k">رابط الصندوق</div><div class="vv"><a href="${esc(s.boxLink)}" target="_blank" rel="noopener">${ic('link')} فتح</a></div></div>`:''}</div></div>
@@ -4037,13 +4042,13 @@ const EducationHub = (function(){
     const A=[], L=people(), un=sumArr(L,s=>s.active-s.sponsored);
     const c=S.campaigns&&!S.campaigns.failed?S.campaigns:null, ch=S.children&&!S.children.failed?S.children:null;
     const w0=c?c.list.filter(x=>x.status==='نشطة').sort((a,b)=>a.bal-b.bal)[0]:null;
-    if(c&&c.negCount) A.push({n:money(-c.negAmt),t:`عجز في ${c.negCount} ${arCount(c.negCount,['حملة نشطة','حملتين نشطتين','حملات نشطة','حملة نشطة'])}`,p:`صُرف منها أكثر مما حُصِّل. أكبرها «${esc(w0.name)}»: <span class="num">${money(-w0.bal)}</span>.`,g:'فتح الحملات',go:"Platform.openProject('campaigns')"});
-    if(un>0){ const w=L.slice().sort((a,b)=>(b.active-b.sponsored)-(a.active-a.sponsored))[0]; A.push({n:fmt(un),t:'نشطون غير مكفولين',p:`أكثرهم في ${esc(shortOf(w.id))}: ${fmt(w.active-w.sponsored)} من ${fmt(w.active)}.`,g:'عرض أسمائهم',go:`EducationHub.unsponsored('${w.id}')`}); }
-    if(ch&&ch.active-ch.gotNow>0) A.push({w:1,n:fmt(ch.active-ch.gotNow),t:`${arCount(ch.active-ch.gotNow,['طفل','طفلان','أطفال','طفلًا'])} بلا دفعة في ${esc(ch.month||'هذا الشهر')}`,p:`من ${fmt(ch.active)} نشطًا في الطفولة المكسورة، حتى اليوم.`,g:'فتح المشروع',go:"Platform.openProject('children')"});
-    { const W=LIST.flatMap(p=>((S[p.id]||{}).pend||[])), od=W.filter(x=>x.days>PEND.OLD).length; if(W.length) A.push({w:1,n:usd(sumArr(W,x=>x.amt)),t:'بانتظار نقل المالية',p:`صُرفت من ${fmt(W.length)} ${arCount(W.length,['صندوق','صندوقين','صناديق','صندوقًا'])} ولم يصل ما يغطيها${od?`، ${fmt(od)} منها منذ أكثر من شهر`:''}.`,g:'عرض القائمة',go:'Find.pending()'}); }
+    if(c&&c.negCount) A.push({n:money(-c.negAmt),t:`عجز في ${c.negCount} ${arCount(c.negCount,['حملة نشطة','حملتين نشطتين','حملات نشطة','حملة نشطة'])}`,p:`صُرف منها أكثر مما حُصِّل. أكبرها «${esc(w0.name)}»: <span class="num">${money(-w0.bal)}</span>.`,g:'فتح الحملات',k:'deficit',go:"Platform.openProject('campaigns')"});
+    if(un>0){ const w=L.slice().sort((a,b)=>(b.active-b.sponsored)-(a.active-a.sponsored))[0]; A.push({n:fmt(un),t:'نشطون غير مكفولين',p:`أكثرهم في ${esc(shortOf(w.id))}: ${fmt(w.active-w.sponsored)} من ${fmt(w.active)}.`,g:'عرض أسمائهم',k:'unsponsored',go:`EducationHub.unsponsored('${w.id}')`}); }
+    if(ch&&ch.active-ch.gotNow>0) A.push({w:1,n:fmt(ch.active-ch.gotNow),t:`${arCount(ch.active-ch.gotNow,['طفل','طفلان','أطفال','طفلًا'])} بلا دفعة في ${esc(ch.month||'هذا الشهر')}`,p:`من ${fmt(ch.active)} نشطًا في الطفولة المكسورة، حتى اليوم.`,g:'فتح المشروع',k:'unpaid',go:"Platform.openProject('children')"});
+    { const W=LIST.flatMap(p=>((S[p.id]||{}).pend||[])), od=W.filter(x=>x.days>PEND.OLD).length; if(W.length) A.push({w:1,n:usd(sumArr(W,x=>x.amt)),t:'بانتظار نقل المالية',p:`صُرفت من ${fmt(W.length)} ${arCount(W.length,['صندوق','صندوقين','صناديق','صندوقًا'])} ولم يصل ما يغطيها${od?`، ${fmt(od)} منها منذ أكثر من شهر`:''}.${Follow.on()?(q=>q?` ${fmt(q)} بلا متابعة.`:' كلها قيد المتابعة.')(W.filter(x=>!Follow.get('pend|'+x.box,x.since)).length):''}`,g:'عرض القائمة',go:'Find.pending()'}); }
     LIST.forEach(p=>{ const s=S[p.id]; if(s) issuesFor(s).filter(i=>i.lvl==='bad').forEach(i=>A.push({n:'!',t:esc(i.txt),p:'',g:'فتح المشروع',go:`Platform.openProject('${p.id}')`})); });
     const data=[]; LIST.forEach(p=>{ const s=S[p.id]; if(s) issuesFor(s).filter(i=>i.type==='data').forEach(i=>data.push(i)); });
-    return `<section class="xp"><h2>يحتاج متابعتك</h2>${A.map(a=>`<button type="button" class="xact${a.w?' w':''}" onclick="${a.go}"><div class="a"><b>${a.n}</b><span>${a.t}</span></div><p>${a.p} <em>${a.g}</em></p></button>`).join('')||'<p style="color:var(--text2)">لا شيء يحتاج متابعة الآن.</p>'}
+    return `<section class="xp"><h2>يحتاج متابعتك</h2>${A.map(a=>`<div class="xaw"><button type="button" class="xact${a.w?' w':''}" onclick="${a.go}"><div class="a"><b>${a.n}</b><span>${a.t}</span></div><p>${a.p} <em>${a.g}</em></p></button>${a.k?Follow.btn([{key:'hub|'+a.k,project:'لوحة قسم التعليم',box:'',name:a.t}],a.t):''}</div>`).join('')||'<p style="color:var(--text2)">لا شيء يحتاج متابعة الآن.</p>'}
       ${data.length?`<details class="xfold" style="margin-top:6px;border-top:1px solid var(--line2)"><summary>ملاحظات للفريق التقني (${data.length})</summary>${data.map(i=>`<p style="font-size:.82rem;color:var(--text2);line-height:1.7;margin:6px 0">${esc(i.txt)}</p>`).join('')}</details>`:''}</section>`;
   }
   function moneyPanel(D,DP){
@@ -4189,14 +4194,16 @@ const EducationHub = (function(){
 
   /* ===== تبويب: دُفع للمستفيد ولم تنقل المالية المبلغ من الحملة إلى صندوقه ===== */
   /* فترته مستقلة وتبدأ بـ«كل الفترة»: لو تبعت «آخر 30 يومًا» لاختفت أقدم المبالغ، وهي الأهم هنا */
-  let pP='', pF='', pT='';
+  let pP='', pF='', pT='', pN=false;
   const pendAll=()=>LIST.flatMap(p=>((S[p.id]||{}).pend||[]).map(x=>Object.assign({},x,{id:p.id}))).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
   /* الفترة بحسب تاريخ الدفع للمستفيد: نعدّ من مبلغه المعلّق ما دُفع خلالها فقط */
-  const pendSel=()=>pendAll().filter(x=>!pP||x.id===pP).map(x=>{ if(!pF&&!pT) return x; const I=x.items.filter(i=>(!pF||i.date>=pF)&&(!pT||i.date<=pT)); if(!I.length) return null; const since=I[I.length-1].date; return Object.assign({},x,{items:I,amt:sumArr(I,i=>i.due),since,days:Math.max(0,Math.floor((Date.now()-Date.parse(since+'T00:00:00'))/864e5))}); }).filter(Boolean).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
+  const pendSel=()=>pendAll().filter(x=>!pP||x.id===pP).map(x=>{ if(!pF&&!pT) return x; const I=x.items.filter(i=>(!pF||i.date>=pF)&&(!pT||i.date<=pT)); if(!I.length) return null; const since=I[I.length-1].date; return Object.assign({},x,{since0:x.since,items:I,amt:sumArr(I,i=>i.due),since,days:Math.max(0,Math.floor((Date.now()-Date.parse(since+'T00:00:00'))/864e5))}); }).filter(Boolean).filter(x=>!pN||!pendF(x)).sort((a,b)=>a.since.localeCompare(b.since)||b.amt-a.amt);
+  const pendF=x=>Follow.get('pend|'+x.box,x.since0||x.since), pendI=x=>({key:'pend|'+x.box,project:pendN(x.id),box:x.box,name:x.name});
   const pendN=id=>id==='children'?'الطفولة المكسورة':'الطلبة الجامعيون';
   function pendSet(v){ pP=v; paintPend(); }
+  function pendFol(v){ pN=v; paintPend(); }
   function pendPer(){ pF=$('#hubPFromP').value; pT=$('#hubPToP').value; paintPend(); }
-  function pendCsv(){ const L=pendSel(); Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','الصندوق في الورشة'],...L.map(x=>[x.box,x.name,pendN(x.id),x.amt,x.since,x.days,x.active?'نشط':'غير نشط',PEND.ws(x.box)])],'بانتظار نقل المالية'); }
+  function pendCsv(){ const L=pendSel(); Platform.downloadCSV([['رقم الصندوق','الاسم','المشروع','المبلغ المعلّق','معلّق منذ','عدد الأيام','الحساب','المتابعة','من يتابع','تاريخ المتابعة','الصندوق في الورشة'],...L.map(x=>{ const f=pendF(x)||{}; return [x.box,x.name,pendN(x.id),x.amt,x.since,x.days,x.active?'نشط':'غير نشط',f.st||'',f.who||'',(f.at||'').slice(0,10),PEND.ws(x.box)]; })],'بانتظار نقل المالية'); }
   function paintPend(){
     const el=$('#hubPend'); if(!el) return;
     const W=['children','students'], wait=W.filter(id=>!S[id]), bad=W.filter(id=>S[id]&&S[id].failed);
@@ -4210,9 +4217,10 @@ const EducationHub = (function(){
       ${od.length?`<p style="margin:6px 0 0;color:var(--bad);font-weight:700">${box(od.length)} تنتظر منذ أكثر من شهر، ومجموعها ${sum(od)}.</p>`:''}</section>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><div class="seg" role="group" aria-label="المشروع">${sg('','الكل')}${W.map(id=>sg(id,pendN(id))).join('')}</div>
         <div class="xper" style="margin:0"><label><input type="date" aria-label="من تاريخ" id="hubPFromP" value="${esc(pF)}" onchange="EducationHub.pendPer()"></label><label><input type="date" aria-label="إلى تاريخ" id="hubPToP" value="${esc(pT)}" onchange="EducationHub.pendPer()"></label><div class="pd" data-f="hubPFromP" data-t="hubPToP"></div></div>
+        ${Follow.on()?`<div class="seg" role="group" aria-label="المتابعة">${[[false,'كل الأسماء'],[true,'بلا متابعة']].map(([v,l])=>`<button type="button" class="seg-btn${pN===v?' on':''}" aria-pressed="${pN===v}" onclick="EducationHub.pendFol(${v})">${l}</button>`).join('')}</div>`:''}
         ${L.length?`<button type="button" class="btn" style="margin-inline-start:auto" onclick="EducationHub.pendCsv()">${ic('file')} تنزيل هذه القائمة</button>`:''}</div>
-      <section class="xp">${L.length?`<p style="margin:0 0 12px;color:var(--text2)">${box(L.length)}، المجموع <b class="num" style="color:var(--text)">${sum(L)}</b>. الأقدم أولًا، واضغط الاسم لفتح بطاقته.</p>
-        <table class="xt"><thead><tr><th>الاسم</th><th class="hide-s">المشروع</th><th class="hide-s">آخر دفعة له</th><th>المعلّق</th><th>ينتظر</th><th class="hide-s">رقم طلب الدفع</th></tr></thead><tbody>${L.map(x=>`<tr onclick="Find.card('${x.id}','${esc(x.box)}')"><td><button type="button" class="pdn">${esc(x.name)}</button><small style="display:block;color:var(--text2)">صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small></td><td class="hide-s">${pendN(x.id)}</td><td class="hide-s"><span class="num">${usd(x.items[0].paid)}</span> في ${PEND.day(x.items[0].date)}</td><td class="num"><b>${usd(x.amt)}</b></td><td${x.days>PEND.OLD?' style="color:var(--bad)"':''}><span style="white-space:nowrap">${PEND.ago(x.days)}</span></td><td class="hide-s"><a style="white-space:nowrap" href="${PEND.ws(x.box)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('link')} في الورشة</a></td></tr>`).join('')}</tbody></table>`:'<p style="margin:0;color:var(--text2)">لا مبالغ معلّقة دُفعت خلال هذه الفترة.</p>'}</section>`;
+      <section class="xp">${L.length?`<p style="margin:0 0 12px;color:var(--text2)">${box(L.length)}، المجموع <b class="num" style="color:var(--text)">${sum(L)}</b>. الأقدم أولًا، واضغط الاسم لفتح بطاقته.</p>${Follow.on()&&L.length>1?`<p style="margin:-4px 0 12px">${Follow.btn(L.map(pendI),`${box(L.length)}، المجموع ${sum(L)}`).replace('سجّل متابعة','سجّل متابعة لكل هذه الأسماء')}</p>`:''}
+        <table class="xt"><thead><tr><th>الاسم</th><th class="hide-s">المشروع</th><th class="hide-s">آخر دفعة له</th><th>المعلّق</th><th>ينتظر</th>${Follow.on()?'<th class="hide-s">المتابعة</th>':''}<th class="hide-s">رقم طلب الدفع</th></tr></thead><tbody>${L.map(x=>`<tr onclick="Find.card('${x.id}','${esc(x.box)}')"><td><button type="button" class="pdn">${esc(x.name)}</button><small style="display:block;color:var(--text2)">صندوق ${esc(x.box)}${x.active?'':'، غير نشط'}</small><div class="only-s">${Follow.btn([pendI(x)],x.name,x.since0||x.since)}</div></td><td class="hide-s">${pendN(x.id)}</td><td class="hide-s"><span class="num">${usd(x.items[0].paid)}</span> في ${PEND.day(x.items[0].date)}</td><td class="num"><b>${usd(x.amt)}</b></td><td${x.days>PEND.OLD?' style="color:var(--bad)"':''}><span style="white-space:nowrap">${PEND.ago(x.days)}</span></td>${Follow.on()?`<td class="hide-s">${Follow.btn([pendI(x)],x.name,x.since0||x.since)}</td>`:''}<td class="hide-s"><a style="white-space:nowrap" href="${PEND.ws(x.box)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('link')} في الورشة</a></td></tr>`).join('')}</tbody></table>`:`<p style="margin:0;color:var(--text2)">${pN?'كل الأسماء ضمن هذا الاختيار لها متابعة مسجّلة.':'لا مبالغ معلّقة دُفعت خلال هذه الفترة.'}</p>`}</section>`;
   }
 
   function paint(){
@@ -4267,8 +4275,53 @@ const EducationHub = (function(){
     if(!refreshedOnce){ refreshedOnce=true; setTimeout(()=>load(true),2000); }
     return {pages:PAGES,alertCount:0};
   }
-  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,pendSet,pendPer,pendCsv,agg:()=>({}),
+  return {setData,render,PAGES,ELEMENTS,refresh,recalc,sort,open:openHub,unsponsored,setPeriod,setCustom,exportPeriod,exportReport,pendSet,pendPer,pendFol,repaint:()=>{ if($('#hubBody')) paint(); },pendCsv,agg:()=>({}),
     state:()=>({S,LIST,ready:CORE.every(id=>S[id])&&ARCH.every(id=>S[id]),issues:issuesFor}),ensure:()=>{ if(!loadedOnce){ loadedOnce=true; load(false); } }};
+})();
+
+/* ============ المتابعة: من يتابع الأمر، وماذا فعل، ومتى ============
+   تُحفظ في ورقة «المتابعة» ويراها كل الفريق. الرمز: pend|صندوق للمعلّق عند المالية، gen|صندوق لأي متابعة أخرى، hub|بند لبنود لوحة القسم */
+const Follow=(()=>{
+  const ST={pend:['راسلت المالية','بانتظار رد المالية','تم الحل'],gen:['بدأت المتابعة','بانتظار الرد','تم الحل']}, DONE='تم الحل', LATE=7;
+  let M={}, state='', reg={}, n=0, last=0;            /* state: '' لم تُطلب · ok · fail */
+  const share=()=>!!document.querySelector('#appShell.share');
+  const on=()=>state==='ok'&&!share();
+  const post=async b=>{ const tok=Platform.tokenFor('children'); if(!tok) throw new Error('no session');
+    const x=await fetch(Platform.apiBase(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:tok},b))}), j=await x.json(); if(!j.ok) throw new Error(j.error||'failed'); return j; };
+  const put=(k,o)=>{ (M[k]=M[k]||[]).unshift(o); };
+  async function load(){ try{ const j=await post({action:'follow'}); if(!Array.isArray(j.follow)) throw new Error('old api'); M={}; j.follow.forEach(x=>put(x[0],{st:x[1],who:x[2],note:x[3],at:x[4]})); state='ok'; }catch(_){ if(state!=='ok') state='fail'; return; } EducationHub.repaint(); paintOpen(); }
+  const loc=at=>{ const d=new Date(at), z=v=>String(v).padStart(2,'0'); return isNaN(d)?'':d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); };
+  const days=x=>Math.max(0,Math.round((Date.parse(loc(new Date())+'T12:00:00')-Date.parse(loc(x.at)+'T12:00:00'))/864e5));
+  const ago=x=>{ const d=days(x); return d<1?'اليوم':d===1?'أمس':d===2?'قبل يومين':d<=10?`قبل ${d} أيام`:`قبل ${d} يومًا`; };
+  /* since: متابعة أقدم من المبلغ المعلّق الحالي تخصّ مبلغًا سابقًا، فلا تُحسب له */
+  const get=(k,since)=>{ const x=(M[k]||[])[0]; return x&&(!since||loc(x.at)>=since)?x:null; };
+  const late=x=>!!x&&x.st!==DONE&&days(x)>LATE;
+  const say=(x,pend)=>x.st===DONE?(pend?'سُجّل «تم الحل»، والمبلغ ما زال معلّقًا':DONE):x.st;
+  const line=(x,pend)=>`<span class="ful${x.st===DONE&&!pend?' ok':late(x)||x.st===DONE?' no':''}"><b>${esc(say(x,pend))}</b><small>${esc(x.who)}، ${ago(x)}${late(x)?'. حان وقت التذكير':''}</small></span>`;
+  /* زر صغير بجانب أي اسم أو بند */
+  function btn(items,title,since){ if(!on()) return ''; const id='f'+(++n), pend=items[0].key.startsWith('pend|'), x=items.length===1?get(items[0].key,since):null; reg[id]={items,title,since,pend};
+    return `<button type="button" class="fub" onclick="event.stopPropagation();Follow.open('${id}')">${x?line(x,pend):`<span class="fun">${ic('check')} سجّل متابعة</span>`}</button>`; }
+  const hist=o=>{ if(o.items.length>1) return ''; let H=M[o.items[0].key]||[]; if(o.inl&&get(o.items[0].key,o.since)) H=H.slice(1); return H.length?`<div class="fuh">${H.slice(0,12).map(x=>`<div><b>${esc(x.st)}</b> <small>${esc(x.who)}، ${ago(x)}</small>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`:''; };
+  const me=()=>{ try{ return localStorage.getItem('dash_who')||''; }catch(_){ return ''; } };
+  const form=id=>{ const o=reg[id]; return `<div class="qq fuf" data-f="${id}"><div class="qt">ماذا فعلت؟</div><div class="qo" role="group" aria-label="ماذا فعلت؟">${ST[o.pend?'pend':'gen'].map(s=>`<button type="button" class="btn" aria-pressed="false" onclick="Follow.pick(this)">${s}</button>`).join('')}</div>
+    <label class="qt">من يتابع؟<input type="text" class="fuw" maxlength="60" placeholder="اكتب اسمك" value="${esc(me())}"></label>
+    <textarea rows="2" maxlength="500" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)"></textarea>
+    <button type="button" class="btn pri" onclick="Follow.save(this)">احفظ المتابعة</button></div>`; };
+  function pick(b){ b.closest('.qo').querySelectorAll('.btn').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); }
+  function open(id){ const o=reg[id]; if(!o) return; Platform.openDrawer('','✓','المتابعة',esc(o.title),'',form(id)+hist(o)); $('#drawer').scrollTop=0; }
+  /* داخل بطاقة المستفيد: آخر متابعة، والنموذج يُفتح في مكانه */
+  function card(box,name,project,p){ if(share()) return ''; const it=k=>({key:k+'|'+box,project,box:String(box),name}), id='f'+(++n), pend=!!p; reg[id]={items:[it(pend?'pend':'gen')],title:name,since:p?p.since:'',pend,inl:1}; return `<div class="ds fuc" data-c="${id}">${cardIn(id)}</div>`; }
+  function cardIn(id){ const o=reg[id], x=get(o.items[0].key,o.since); return `<h4>${ic('check')} المتابعة</h4>${state==='ok'?`<div class="fux">${x?line(x,o.pend):'<span class="ful">لا متابعة مسجّلة</span>'}<button type="button" class="btn" onclick="Follow.show('${id}')">سجّل متابعة</button></div>${hist(o)}`:`<p class="qm">${state==='fail'?'تعذّر تحميل المتابعات. تأكد من الإنترنت.':'جارٍ التحميل…'}</p>`}`; }
+  function show(id){ const c=document.querySelector(`.fuc[data-c="${id}"]`); if(c) c.innerHTML=`<h4>${ic('check')} المتابعة</h4>`+form(id); }
+  function paintOpen(){ document.querySelectorAll('.fuc').forEach(c=>{ if(!c.querySelector('.fuf')) c.innerHTML=cardIn(c.dataset.c); }); }
+  async function save(b){ const f=b.closest('.fuf'), o=reg[f.dataset.f], p=f.querySelector('.qo [aria-pressed="true"]'), who=f.querySelector('.fuw').value.trim(), note=f.querySelector('textarea').value.trim();
+    if(!p){ toast('اختر ماذا فعلت أولًا'); return; } if(!who){ toast('اكتب اسم من يتابع'); f.querySelector('.fuw').focus(); return; }
+    b.disabled=true; b.textContent='جارٍ الحفظ…';
+    try{ const j=await post({action:'followAdd',items:o.items,status:p.textContent,who,note}); try{ localStorage.setItem('dash_who',who); }catch(_){}
+      o.items.forEach(x=>put(x.key,{st:p.textContent,who,note,at:j.at})); f.remove(); if(o.inl) paintOpen(); else Platform.closeDrawer(); EducationHub.repaint(); toast(o.items.length>1?`حُفظت المتابعة لـ${fmt(o.items.length)} ${arCount(o.items.length,['اسم','اسمين','أسماء','اسمًا'])}`:'حُفظت المتابعة'); }
+    catch(_){ b.disabled=false; b.textContent='احفظ المتابعة'; toast('لم تُحفظ المتابعة. تأكد من الإنترنت ثم أعد المحاولة'); } }
+  setInterval(()=>{ try{ if(document.hidden||Date.now()-last<(state==='ok'?3e5:6e4)||!Platform.tokenFor('children')||share()||!$('#projectHost .page')) return; last=Date.now(); load(); }catch(_){} },2000);
+  return {on,get,late,btn,open,pick,show,save,card,ago};
 })();
 
 /* ============ البحث برقم الصندوق في كل المشاريع ============
