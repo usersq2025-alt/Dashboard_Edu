@@ -5601,7 +5601,7 @@ const Simple=(function(){
   const NAME={school_gaza:'مدرسة غزة',school:'مدرسة ملهم للأيتام',children:'الطفولة المكسورة',students:'الطلبة الجامعيون',campaigns:'حملات التعليم',school_fahd:'مدرسة فهد الراعي',school_arsal:'مدرسة عرسال'};
   const LIVE=['school_gaza','school','children','students'], IDS=Object.keys(NAME), KEEP=7;
   const m=v=>`<bdi>${v<0?'-':''}${usd(Math.abs(v))}</bdi>`, mt=v=>(v<0?'-':'')+usd(Math.abs(v)), sum=(L,f)=>L.reduce((a,x)=>a+f(x),0);
-  const cnt=(n,f)=>n===1||n===2?arCount(n,f):fmt(n)+' '+arCount(n,f);
+  const cnt=(n,f)=>n===1||n===2?arCount(n,f):fmt(n)+' '+(n%100<3?f[0].replace(/ واحدة?$/,''):arCount(n,f));   /* 102 طالب، لا «102 طالب واحد» */
   const BOX=['صندوق واحد','صندوقان','صناديق','صندوقًا'], WHO={children:['طفل واحد','طفلان','أطفال','طفلًا']}, STU=['طالب واحد','طالبان','طلاب','طالبًا'];
   const who=(id,n)=>cnt(n,WHO[id]||STU), S=()=>EducationHub.state().S, ok=id=>S()[id]&&!S()[id].failed;
   const arrow=ic('chev'), today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
