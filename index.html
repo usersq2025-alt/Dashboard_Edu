@@ -170,6 +170,7 @@ svg{display:block}
 .fun{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:700;font-size:.86rem;white-space:nowrap}.fun svg{width:15px;height:15px}.fub:hover .fun,.fub:hover b{text-decoration:underline}.fub:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
 .fuw{display:block;width:100%;box-sizing:border-box;font:inherit;font-weight:400;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);color:var(--text);margin:6px 0 10px}.fuf{border-top:0;padding-top:4px}
 .fux{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fuh{margin-top:14px}.fuh>div{padding:10px 0;border-top:1px solid var(--line);line-height:1.6;font-size:.9rem}.fuh small{color:var(--text2)}.fuh p{margin:2px 0 0;color:var(--text2);padding:0}
+.fua{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;font-size:.86rem}.fua button{font:inherit;font-weight:700;background:none;border:0;padding:9px 0;color:var(--brand);cursor:pointer}.fua button:hover{text-decoration:underline}.fua .no{color:var(--bad)}.fua span{flex-basis:100%;font-weight:700;margin-top:6px}.fub2{display:flex;gap:10px;flex-wrap:wrap}.fub2 .btn{min-height:44px}.fug{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-weight:700}.fug input{width:18px;height:18px}.fun2{margin:4px 0 0;color:var(--text2);line-height:1.7}
 .xaw{border-top:1px solid var(--line2);padding-bottom:7px}.xaw:first-of-type{border-top:0}.xaw .xact{border-top:0;padding-bottom:2px}.only-s{display:none}@media(max-width:720px){.only-s{display:block}}
 .qe{font:inherit;font-weight:800;background:none;border:0;color:var(--brand);cursor:pointer;padding:8px 4px}
 .btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)} .btn.gold:hover{filter:brightness(1.06);color:#fff}
@@ -452,6 +453,8 @@ table.t tfoot td{padding:12px 14px;font-weight:800;background:var(--surface2);bo
 .login-card input{width:100%;font-family:inherit;font-size:.92rem;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);color:var(--text);outline:none;margin-bottom:12px;transition:.14s}
 .login-card input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandsoft)}
 .login-err{display:none;color:var(--bad);font-size:.82rem;font-weight:700;margin-bottom:12px}
+.login-alt{display:block;width:100%;margin-top:10px;font:inherit;font-weight:700;font-size:.88rem;min-height:44px;background:none;border:0;color:var(--brand);cursor:pointer}.login-alt:hover{text-decoration:underline}.login-alt:disabled{color:var(--text2);cursor:default;text-decoration:none}
+.login-card label.al{display:block;text-align:start;font-weight:700;font-size:.88rem;margin-bottom:6px}.login-card input.ac{font-size:1.7rem;font-weight:800;letter-spacing:.3em;text-align:center;direction:ltr}.login-card input[type=email]{direction:ltr;text-align:left;font-size:1rem}.login-card .btn.pri{min-height:46px}
 .login-hint{margin-top:18px;font-size:.76rem;color:var(--text3)}
 .login-hint code{background:var(--bg2);padding:1px 6px;border-radius:5px}
 
@@ -833,7 +836,8 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
 
 <!-- ============ LOGIN ============ -->
 <div class="login-screen" id="loginScreen" style="display:none">
-  <form class="login-card" id="loginForm">
+  <form class="login-card" id="accForm" novalidate></form>
+  <form class="login-card" id="loginForm" style="display:none">
     <div class="login-logo">♥</div>
     <h2>منصّة إدارة المشاريع</h2>
     <p>سجّل الدخول للوصول إلى لوحات المشاريع</p>
@@ -846,6 +850,7 @@ button.rw{cursor:pointer}button.rw:hover{background:var(--surface2)}
     <div class="login-err" id="loginErr">اسم المستخدم أو كلمة المرور غير صحيحة</div>
     <button class="btn pri" type="submit" style="width:100%;justify-content:center">دخول</button>
     <div class="login-hint">بعد أول دخول ناجح تُحفظ الجلسة محلياً على هذا الجهاز حتى تضغطي «تسجيل الخروج»</div>
+    <button type="button" class="login-alt" onclick="Platform.loginMode('email')">الدخول بإيميل ملهم</button>
   </form>
 </div>
 
@@ -4301,27 +4306,46 @@ const Follow=(()=>{
   /* زر صغير بجانب أي اسم أو بند */
   function btn(items,title,since){ if(!on()) return ''; const id='f'+(++n), pend=items[0].key.startsWith('pend|'), x=items.length===1?get(items[0].key,since):null; reg[id]={items,title,since,pend};
     return `<button type="button" class="fub" onclick="event.stopPropagation();Follow.open('${id}')">${x?line(x,pend):`<span class="fun">${ic('check')} سجّل متابعة</span>`}</button>`; }
-  const hist=o=>{ if(o.items.length>1) return ''; let H=M[o.items[0].key]||[]; if(o.inl&&get(o.items[0].key,o.since)) H=H.slice(1); return H.length?`<div class="fuh">${H.slice(0,12).map(x=>`<div><b>${esc(x.st)}</b> <small>${esc(x.who)}، ${ago(x)}</small>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`:''; };
+  /* التعديل والحذف: المتابعة تُعرف بوقتها، وما سُجّل معها دفعة واحدة يمكن تغييره معها */
+  const same=x=>{ const A=[]; Object.keys(M).forEach(k=>M[k].forEach(y=>{ if(y.st===x.st&&y.who===x.who&&y.note===x.note&&Math.abs(Date.parse(y.at)-Date.parse(x.at))<1500) A.push([k,y]); })); return A; };
+  const names=n=>`${fmt(n)} ${arCount(n,['اسم','اسمين','أسماء','اسمًا'])}`;
+  const find=(id,at)=>(M[reg[id].items[0].key]||[]).find(x=>x.at===at);
+  const acts=(id,x)=>`<div class="fua"><button type="button" onclick="Follow.edit('${id}','${esc(x.at)}')">تعديل</button><button type="button" onclick="Follow.ask(this,'${id}','${esc(x.at)}')">حذف</button></div>`;
+  const hist=(id,skip)=>{ const o=reg[id]; if(o.items.length>1) return ''; let H=M[o.items[0].key]||[]; if(skip) H=H.slice(1); return H.length?`<div class="fuh">${H.slice(0,12).map(x=>`<div><b>${esc(x.st)}</b> <small>${esc(x.who)}، ${ago(x)}</small>${x.note?`<p>${esc(x.note)}</p>`:''}${acts(id,x)}</div>`).join('')}</div>`:''; };
   const me=()=>{ try{ return localStorage.getItem('dash_who')||''; }catch(_){ return ''; } };
-  const form=id=>{ const o=reg[id]; return `<div class="qq fuf" data-f="${id}"><div class="qt">ماذا فعلت؟</div><div class="qo" role="group" aria-label="ماذا فعلت؟">${ST[o.pend?'pend':'gen'].map(s=>`<button type="button" class="btn" aria-pressed="false" onclick="Follow.pick(this)">${s}</button>`).join('')}</div>
-    <label class="qt">من يتابع؟<input type="text" class="fuw" maxlength="60" placeholder="اكتب اسمك" value="${esc(me())}"></label>
-    <textarea rows="2" maxlength="500" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)"></textarea>
-    <button type="button" class="btn pri" onclick="Follow.save(this)">احفظ المتابعة</button></div>`; };
+  const form=(id,x)=>{ const o=reg[id], n=x?same(x).length:0, L=ST[o.pend?'pend':'gen']; return `<div class="qq fuf" data-f="${id}"${x?` data-at="${esc(x.at)}"`:''}><div class="qt">${x?'تعديل المتابعة':'ماذا فعلت؟'}</div><div class="qo" role="group" aria-label="ماذا فعلت؟">${L.map(s=>`<button type="button" class="btn" aria-pressed="${!!x&&x.st===s}" onclick="Follow.pick(this)">${s}</button>`).join('')}</div>
+    <label class="qt">من يتابع؟<input type="text" class="fuw" maxlength="60" placeholder="اكتب اسمك" value="${esc(x?x.who:me())}"></label>
+    <textarea rows="2" maxlength="500" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)">${x?esc(x.note):''}</textarea>
+    ${n>1?`<label class="fug"><input type="checkbox"> عدّل كل ما سُجّل معها (${names(n)})</label>`:''}
+    <div class="fub2"><button type="button" class="btn pri" onclick="Follow.save(this)">${x?'احفظ التعديل':'احفظ المتابعة'}</button>${x||o.inl?`<button type="button" class="btn" onclick="Follow.back('${id}')">إلغاء</button>`:''}</div></div>`; };
+  function edit(id,at){ const x=find(id,at); if(!x) return; const c=document.querySelector(`.fuc[data-c="${id}"]`); if(c) c.innerHTML=`<h4>${ic('check')} المتابعة</h4>`+form(id,x); else { $('#drawerContent .fuf').outerHTML=form(id,x); $('#drawer').scrollTop=0; } }
+  function back(id){ const c=document.querySelector(`.fuc[data-c="${id}"]`); if(c) c.innerHTML=cardIn(id); else { const f=document.querySelector('#drawerContent .fuf'); if(f) f.outerHTML=form(id); } }
+  /* الحذف يُسأل عنه في مكانه */
+  function ask(b,id,at){ const x=find(id,at); if(!x) return; const n=same(x).length, a=b.closest('.fua');
+    a.innerHTML=`<span>حذف هذه المتابعة؟</span><button type="button" class="no" onclick="Follow.del(this,'${id}','${esc(at)}')">${n>1?'احذف لهذا الاسم فقط':'نعم، احذف'}</button>${n>1?`<button type="button" class="no" onclick="Follow.del(this,'${id}','${esc(at)}',1)">احذف لكل ما سُجّل معها (${names(n)})</button>`:''}<button type="button" onclick="Follow.keep(this,'${id}','${esc(at)}')">لا</button>`; }
+  function keep(b,id,at){ const x=find(id,at); if(x) b.closest('.fua').outerHTML=acts(id,x); }
+  async function del(b,id,at,all){ const x=find(id,at); if(!x) return; const G=all?same(x):[[reg[id].items[0].key,x]], a=b.closest('.fua'); a.querySelectorAll('button').forEach(y=>y.disabled=true); b.textContent='جارٍ الحذف…';
+    try{ await post({action:'followEdit',del:true,items:G.map(([k,y])=>({key:k,at:y.at}))}); G.forEach(([k,y])=>{ M[k]=(M[k]||[]).filter(z=>z.at!==y.at); }); done(id); toast(G.length>1?`حُذفت المتابعة لـ${names(G.length)}`:'حُذفت المتابعة'); }
+    catch(_){ a.outerHTML=acts(id,x); toast('لم تُحذف المتابعة. حدّث الصفحة ثم أعد المحاولة'); } }
+  function done(id){ if(reg[id].inl) paintOpen(); else Platform.closeDrawer(); EducationHub.repaint(); }
   function pick(b){ b.closest('.qo').querySelectorAll('.btn').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); }
-  function open(id){ const o=reg[id]; if(!o) return; Platform.openDrawer('','✓','المتابعة',esc(o.title),'',form(id)+hist(o)); $('#drawer').scrollTop=0; }
+  function open(id){ const o=reg[id]; if(!o) return; Platform.openDrawer('','✓','المتابعة',esc(o.title),'',form(id)+hist(id)); $('#drawer').scrollTop=0; }
   /* داخل بطاقة المستفيد: آخر متابعة، والنموذج يُفتح في مكانه */
   function card(box,name,project,p){ if(share()) return ''; const it=k=>({key:k+'|'+box,project,box:String(box),name}), id='f'+(++n), pend=!!p; reg[id]={items:[it(pend?'pend':'gen')],title:name,since:p?p.since:'',pend,inl:1}; return `<div class="ds fuc" data-c="${id}">${cardIn(id)}</div>`; }
-  function cardIn(id){ const o=reg[id], x=get(o.items[0].key,o.since); return `<h4>${ic('check')} المتابعة</h4>${state==='ok'?`<div class="fux">${x?line(x,o.pend):'<span class="ful">لا متابعة مسجّلة</span>'}<button type="button" class="btn" onclick="Follow.show('${id}')">سجّل متابعة</button></div>${hist(o)}`:`<p class="qm">${state==='fail'?'تعذّر تحميل المتابعات. تأكد من الإنترنت.':'جارٍ التحميل…'}</p>`}`; }
+  function cardIn(id){ const o=reg[id], x=get(o.items[0].key,o.since); return `<h4>${ic('check')} المتابعة</h4>${state==='ok'?`<div class="fux">${x?`<div>${line(x,o.pend)}${x.note?`<p class="fun2">${esc(x.note)}</p>`:''}${acts(id,x)}</div>`:'<span class="ful">لا متابعة مسجّلة</span>'}<button type="button" class="btn" onclick="Follow.show('${id}')">سجّل متابعة</button></div>${hist(id,!!x)}`:`<p class="qm">${state==='fail'?'تعذّر تحميل المتابعات. تأكد من الإنترنت.':'جارٍ التحميل…'}</p>`}`; }
   function show(id){ const c=document.querySelector(`.fuc[data-c="${id}"]`); if(c) c.innerHTML=`<h4>${ic('check')} المتابعة</h4>`+form(id); }
-  function paintOpen(){ document.querySelectorAll('.fuc').forEach(c=>{ if(!c.querySelector('.fuf')) c.innerHTML=cardIn(c.dataset.c); }); }
+  function paintOpen(){ document.querySelectorAll('.fuc').forEach(c=>{ if(!c.querySelector('.fuf,.no')) c.innerHTML=cardIn(c.dataset.c); }); }
   async function save(b){ const f=b.closest('.fuf'), o=reg[f.dataset.f], p=f.querySelector('.qo [aria-pressed="true"]'), who=f.querySelector('.fuw').value.trim(), note=f.querySelector('textarea').value.trim();
     if(!p){ toast('اختر ماذا فعلت أولًا'); return; } if(!who){ toast('اكتب اسم من يتابع'); f.querySelector('.fuw').focus(); return; }
     b.disabled=true; b.textContent='جارٍ الحفظ…';
+    if(f.dataset.at){ const id=f.dataset.f, x=find(id,f.dataset.at), g=f.querySelector('.fug input'), G=!x?[]:g&&g.checked?same(x):[[o.items[0].key,x]], st=p.textContent;
+      try{ await post({action:'followEdit',items:G.map(([k,y])=>({key:k,at:y.at})),status:st,who,note}); G.forEach(([k,y])=>{ const z=(M[k]||[]).find(q=>q.at===y.at); if(z) Object.assign(z,{st,who,note}); }); f.remove(); done(id); toast(G.length>1?`عُدّلت المتابعة لـ${names(G.length)}`:'عُدّلت المتابعة'); }
+      catch(_){ b.disabled=false; b.textContent='احفظ التعديل'; toast('لم يُحفظ التعديل. حدّث الصفحة ثم أعد المحاولة'); } return; }
     try{ const j=await post({action:'followAdd',items:o.items,status:p.textContent,who,note}); try{ localStorage.setItem('dash_who',who); }catch(_){}
       o.items.forEach(x=>put(x.key,{st:p.textContent,who,note,at:j.at})); f.remove(); if(o.inl) paintOpen(); else Platform.closeDrawer(); EducationHub.repaint(); toast(o.items.length>1?`حُفظت المتابعة لـ${fmt(o.items.length)} ${arCount(o.items.length,['اسم','اسمين','أسماء','اسمًا'])}`:'حُفظت المتابعة'); }
     catch(_){ b.disabled=false; b.textContent='احفظ المتابعة'; toast('لم تُحفظ المتابعة. تأكد من الإنترنت ثم أعد المحاولة'); } }
   setInterval(()=>{ try{ if(document.hidden||Date.now()-last<(state==='ok'?3e5:6e4)||!Platform.tokenFor('children')||share()||!$('#projectHost .page')) return; last=Date.now(); load(); }catch(_){} },2000);
-  return {on,get,late,btn,open,pick,show,save,card,ago};
+  return {on,get,late,btn,open,pick,show,save,card,ago,edit,back,ask,keep,del};
 })();
 
 /* ============ البحث برقم الصندوق في كل المشاريع ============
@@ -4800,7 +4824,41 @@ const Platform = (function(){
     return null;
   }
   function clearDeviceCreds_(){
-    try{ localStorage.removeItem(CREDS_KEY); }catch(_){}
+    try{ localStorage.removeItem(CREDS_KEY); localStorage.removeItem(ACC_KEY); }catch(_){}
+  }
+  /* ============ الدخول بإيميل ملهم ============
+     رمز لمرة واحدة يصل بالإيميل، ثم مفتاح يحفظه الجهاز بدل كلمة المرور. من يدخل تحدده ورقة «الحسابات» */
+  const ACC_KEY='cd_acc_v1';
+  const loadAcc_=()=>{ try{ const o=JSON.parse(localStorage.getItem(ACC_KEY)||'null'); return o&&o.e&&o.k?o:null; }catch(_){ return null; } };
+  const hasSaved_=()=>!!(loadAcc_()||loadDeviceCreds_());
+  async function accPost_(b){ const r=await fetch(Platform.apiBase(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}); return r.json(); }
+  function accIn_(j,email){ window.__loginUser=email; PROJECTS.forEach(p=>{ AUTH_TOKENS[p.id]=!p.apiUrl||p.apiUrl.startsWith('PUT_')?'embedded':j.token; }); saveTokens(); if(j.name) try{ localStorage.setItem('dash_who',j.name); }catch(_){} }
+  let accOff=false;
+  async function accSilent_(a){ const j=await accPost_({action:'accDevice',email:a.e,key:a.k}); if(j&&j.ok){ accIn_(j,a.e); return true; } if(j&&j.error==='off'){ accOff=true; try{ localStorage.removeItem(ACC_KEY); localStorage.removeItem('cd_tokens'); }catch(_){} AUTH_TOKENS={}; } return false; }
+  function loginMode(m){ $('#accForm').style.display=m==='pass'?'none':''; $('#loginForm').style.display=m==='pass'?'':'none'; if(m==='pass') $('#loginUser').focus(); else accStep_(); }
+  function accStep_(email,msg){
+    const f=$('#accForm'), head='<div class="login-logo">♥</div>', err=`<div class="login-err" role="alert"${msg?' style="display:block"':''}>${esc(msg||'')}</div>`, say=t=>{ const e=f.querySelector('.login-err'); e.textContent=t; e.style.display=t?'block':'none'; };
+    const NET='تعذّر الاتصال. تأكد من الإنترنت ثم أعد المحاولة';
+    if(!email){
+      f.innerHTML=`${head}<h2>مشاريع التعليم</h2><p>اكتب إيميل ملهم ليصلك رمز الدخول</p><label class="al" for="accMail">إيميل ملهم</label><input type="email" id="accMail" inputmode="email" autocomplete="email" placeholder="name@molhamteam.com">${err}
+        <button class="btn pri" type="submit" style="width:100%;justify-content:center">أرسل الرمز</button><button type="button" class="login-alt" onclick="Platform.loginMode('pass')">الدخول باسم مستخدم وكلمة مرور</button>`;
+      f.onsubmit=async e=>{ e.preventDefault(); const v=$('#accMail').value.trim().toLowerCase(), b=f.querySelector('.pri'); if(!/^[^\s@]+@molhamteam\.com$/.test(v)){ say('اكتب إيميلك الذي ينتهي بـ molhamteam.com'); return; }
+        say(''); b.disabled=true; b.textContent='جارٍ الإرسال…';
+        try{ const j=await accPost_({action:'accSend',email:v}); if(!j.ok) throw 0; accStep_(v); }catch(_){ b.disabled=false; b.textContent='أرسل الرمز'; say('لم يُرسل الرمز. تأكد من الإنترنت ثم أعد المحاولة'); } };
+      setTimeout(()=>$('#accMail')?.focus(),100); return;
+    }
+    f.innerHTML=`${head}<h2>اكتب الرمز</h2><p>إذا كان إيميلك مضافًا، فسيصلك رمز من 6 أرقام خلال دقيقة على<br><b dir="ltr">${esc(email)}</b></p><label class="al" for="accCode">الرمز</label><input type="text" class="ac" id="accCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:.88rem;font-weight:700;color:var(--text2);cursor:pointer;text-align:start"><input type="checkbox" id="accRem" checked style="width:18px;height:18px;margin:0">تذكّر هذا الجهاز</label>${err}
+      <button class="btn pri" type="submit" style="width:100%;justify-content:center">دخول</button><button type="button" class="login-alt" id="accAgain" disabled></button><button type="button" class="login-alt" style="margin-top:0" onclick="Platform.loginMode('email')">تغيير الإيميل</button>
+      <div class="login-hint">لم يصل؟ ابحث في الرسائل غير المرغوبة، أو اطلب من مسؤول الداشبورد إضافة إيميلك.</div>`;
+    const g=$('#accAgain'); let s=60; const tick=()=>{ if(!g.isConnected) return; if(s>0){ g.textContent=`إرسال رمز جديد بعد ${s--} ثانية`; setTimeout(tick,1000); } else { g.disabled=false; g.textContent='أرسل رمزًا جديدًا'; } }; tick();
+    g.onclick=async()=>{ g.disabled=true; g.textContent='جارٍ الإرسال…'; try{ const j=await accPost_({action:'accSend',email}); if(!j.ok) throw 0; accStep_(email); }catch(_){ g.disabled=false; g.textContent='أرسل رمزًا جديدًا'; say(NET); } };
+    f.onsubmit=async e=>{ e.preventDefault(); const b=f.querySelector('.pri'), code=$('#accCode').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''), rem=$('#accRem').checked; if(code.length!==6){ say('الرمز من 6 أرقام'); return; }
+      say(''); b.disabled=true; b.textContent='جارٍ الدخول…';
+      try{ const j=await accPost_({action:'accCode',email,code,remember:rem}); if(j.ok){ clearDeviceCreds_(); if(j.key) try{ localStorage.setItem(ACC_KEY,JSON.stringify({e:email,k:j.key})); }catch(_){} accIn_(j,email); f.innerHTML=''; showApp(); return; }
+        say(j.error==='expired'?'انتهت صلاحية الرمز. اطلب رمزًا جديدًا':j.error==='off'?'هذا الحساب غير مفعّل. تواصل مع مسؤول الداشبورد':'الرمز غير صحيح'); $('#accCode').value=''; $('#accCode').focus(); }catch(_){ say(NET); }
+      b.disabled=false; b.textContent='دخول'; };
+    setTimeout(()=>$('#accCode')?.focus(),100);
   }
   function apiUrlWith(proj,params){
     const qs=Object.keys(params).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(params[k])).join('&');
@@ -4837,6 +4895,7 @@ const Platform = (function(){
     return {ok:false,error:failMsg||'اسم المستخدم أو كلمة المرور غير صحيحة'};
   }
   async function silentReloginIfPossible_(){
+    const acc=loadAcc_(); if(acc) try{ return await accSilent_(acc); }catch(_){ return false; }
     const creds=loadDeviceCreds_();
     if(!creds) return false;
     try{
@@ -4850,15 +4909,16 @@ const Platform = (function(){
     const hash=location.hash;
     if(hash.startsWith('#share=')){ return initShareView(hash.slice(7)); }
     loadTokens();
-    const creds=loadDeviceCreds_();
+    const creds=loadAcc_()||loadDeviceCreds_();
     // جهاز معروف: جدّد الرموز بصمت بدون شاشة دخول
     if(creds){
       const loaderP=$('#loader p');
       if(loaderP) loaderP.textContent='جاري فتح الجلسة المحفوظة…';
       let ok=await silentReloginIfPossible_();
-      if(!ok){ await new Promise(r=>setTimeout(r,2500)); ok=await silentReloginIfPossible_(); }   /* انقطاع عابر: محاولة ثانية قبل طلب كلمة المرور */
+      if(!ok&&!accOff){ await new Promise(r=>setTimeout(r,2500)); ok=await silentReloginIfPossible_(); }   /* انقطاع عابر: محاولة ثانية قبل طلب كلمة المرور */
       if(ok){ showApp(); return; }
       // بيانات محفوظة لكن فشل الدخول (كلمة تغيّرت) → شاشة دخول مع اسم المستخدم جاهزاً
+      if(!creds.u){ showLogin({msg:accOff?'انتهى دخول هذا الجهاز. اكتب إيميلك ليصلك رمز جديد':'تعذّر الاتصال. تأكد من الإنترنت ثم حدّث الصفحة'}); return; }
       showLogin({user:creds.u,rememberFailed:true});
       return;
     }
@@ -4871,6 +4931,7 @@ const Platform = (function(){
     $('#appShell').style.display='none';
     $('#shareGate').style.display='none';
     $('#loginErr').style.display='none';
+    loginMode(opts.user?'pass':'email'); if(opts.msg) accStep_('',opts.msg);
     if(opts.user) $('#loginUser').value=opts.user;
     if(opts.rememberFailed){
       $('#loginErr').textContent='انتهت صلاحية الجلسة المحفوظة أو تغيّرت كلمة المرور — أدخلي كلمة المرور مجدداً';
@@ -4886,6 +4947,7 @@ const Platform = (function(){
       try{
         const r=await loginAllProjects_(u,p);
         if(r.ok){
+          try{ localStorage.removeItem(ACC_KEY); }catch(_){}
           if(remember) saveDeviceCreds_(u,p);
           else clearDeviceCreds_();
           showApp();
@@ -4898,7 +4960,7 @@ const Platform = (function(){
         $('#loginErr').style.display='block';
       }finally{ btn.disabled=false; }
     };
-    setTimeout(()=>(opts.user?$('#loginPass'):$('#loginUser'))?.focus(),100);
+    if(opts.user) setTimeout(()=>$('#loginPass')?.focus(),100);
   }
   function logout(){
     stopAutoRefresh();
@@ -5064,7 +5126,7 @@ const Platform = (function(){
             }
           }
           delete AUTH_TOKENS[proj.id]; saveTokens();
-          if(!isShareView && !loadDeviceCreds_()) showLogin();
+          if(!isShareView && !hasSaved_()) showLogin();
         }
         throw new Error(j.error||'API error');
       }
@@ -5406,7 +5468,7 @@ const Platform = (function(){
 
   return {init,openProject,goPage,openDrawer,closeDrawer,downloadCSV,toggleTheme,logout,
           createShareLink,copyShareUrl,closeShareModal,openShareModal,fetchExtra,refreshExtra,
-          collapseSidebar,expandSidebar,toggleSidebar,tokenFor:id=>AUTH_TOKENS[id],
+          collapseSidebar,expandSidebar,toggleSidebar,loginMode,tokenFor:id=>AUTH_TOKENS[id],
           apiBase:()=>{const u=new URL(PROJECTS.find(p=>p.id==='children').apiUrl); return u.origin+u.pathname;}};
 })();
 
