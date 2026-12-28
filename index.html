@@ -442,7 +442,7 @@ async function getOne(id){if(BUSY[id])return;const s=ses;BUSY[id]=1;
 async function refresh(){const s=ses,P=ALL_IDS.map(getOne);soft();await Promise.all(P);if(s===ses&&IDS.every(i=>FAIL[i]===401)){store.del('cd_tokens');TK={};login('mail','','انتهت الجلسة. يلزم تسجيل الدخول من جديد.');}}
 async function start(){
   shell();render();
-  await Promise.all(ALL_IDS.map(async id=>{const c=await idb('readonly',s=>s.get(id));if(c&&c.d&&!DB[id]){try{DB[id]=build(id,c.d);readAt=Math.max(readAt,c.t);}catch(_){}}}));
+  let lateC=false;await Promise.race([new Promise(r=>setTimeout(r,2000)),Promise.all(ALL_IDS.map(async id=>{const c=await idb('readonly',s=>s.get(id));if(c&&c.d&&!DB[id]){try{DB[id]=build(id,c.d);readAt=Math.max(readAt,c.t);if(lateC)soft();}catch(_){}}}))]);lateC=true;
   render();refresh();loadF();loadQ();keepPush();
 }
 
