@@ -366,6 +366,13 @@ th button{min-height:34px;min-width:34px;text-align:start}th{padding-block:3px}.
  .b12 span,.b12 .on span{visibility:hidden}.b12 button:nth-child(3n) span{visibility:visible}.b12{min-height:150px}.fs>div{padding:9px 14px}.fs:has(>div){grid-template-columns:1fr 1fr}}
 .mt3 thead th{white-space:nowrap}.mt3 thead th,.mt3 button,.mt3 td>.na{padding-inline:12px}.ss2{margin-bottom:18px}.m2 .b12{padding-inline-end:10px}.c12{container-type:inline-size}@container(max-width:520px){.b12 button:nth-child(odd):not(.on) span{visibility:hidden}}
 @media print{.b12 button{break-inside:avoid}.c12 .lnk{display:none}}
+.ask{columns:2;column-gap:16px}.ask .box{break-inside:avoid;margin:0 0 16px;padding:18px 12px 10px}.ask h2{padding:0 10px 6px}
+.ask button{display:block;width:100%;text-align:start;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:12px 10px;min-height:46px;font-size:15px;line-height:1.6}.ask h2+button{border-top:0}.ask button:hover{background:var(--b0);color:var(--b7)}
+.gdr{position:fixed;z-index:90;pointer-events:none;border:3px solid var(--b);border-radius:12px;box-shadow:0 0 0 200vmax #0b172673;transition:left .18s,top .18s,width .18s,height .18s}.gdr.e{box-shadow:0 0 0 4px color-mix(in srgb,var(--b) 22%,transparent)}
+.gdb{position:fixed;z-index:91;width:min(350px,calc(100vw - 24px));background:var(--sf);color:var(--ink);border:1px solid var(--bl);border-radius:12px;box-shadow:0 14px 44px #0004;padding:14px 16px;text-align:start}.gdb:focus{outline:0}.gdb small{color:var(--ink2);font-size:13px}.gdb p{font-size:15px;font-weight:600;line-height:1.7;margin:2px 0 12px}.gdb div{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:860px){.ask{columns:1}.bn{grid-template-columns:repeat(4,1fr)!important}}
+@media(prefers-reduced-motion:reduce){.gdr{transition:none}}
+@media print{.gdr,.gdb{display:none}}
 </style>
 </head>
 <body>
@@ -514,12 +521,12 @@ function setTheme(k){document.documentElement.dataset.theme=k;try{localStorage.s
 const shutTh=()=>{const d=$('.th');if(d)d.open=false;};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.th')?.open){e.stopImmediatePropagation();shutTh();$('.th summary').focus();}});
 /* رمز ولون ثابتان لكل مشروع */
-const PI={home:['var(--b)','<path d="M3 8.5 9 3l6 5.5V15H3z"/>'],school:['#7c3aed','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],school_gaza:['#a8548f','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],children:['#0f7d62','<circle cx="9" cy="4.5" r="2"/><path d="M4.5 8.5h9M9 8v3.5M9 11.5 6.5 16M9 11.5l2.5 4.5"/>'],students:['#2563a8','<path d="m1.500 7 7.500-3.500L16.500 7 9 10.500zM5 9v3.500c2 1.800 6 1.800 8 0V9"/>'],gf:['#4f7d8c','<path d="M2.500 6.500h13v8h-13zM4.500 3.500h9M6.500 10h5"/>'],school_fahd:['#64748b','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],school_arsal:['#64748b','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],c:['#a8792b','<path d="M2.500 5h13v9.500h-13zM2.500 8h13M12 11.500h1"/>']};
+const PI={ask:['#8a5a9e','<circle cx="9" cy="9" r="6.800"/><path d="M6.900 7.200a2.100 2.100 0 1 1 3 1.900c-.6.300-.9.700-.9 1.400M9 12.700v.1"/>'],home:['var(--b)','<path d="M3 8.5 9 3l6 5.5V15H3z"/>'],school:['#7c3aed','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],school_gaza:['#a8548f','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],children:['#0f7d62','<circle cx="9" cy="4.5" r="2"/><path d="M4.5 8.5h9M9 8v3.5M9 11.5 6.5 16M9 11.5l2.5 4.5"/>'],students:['#2563a8','<path d="m1.500 7 7.500-3.500L16.500 7 9 10.500zM5 9v3.500c2 1.800 6 1.800 8 0V9"/>'],gf:['#4f7d8c','<path d="M2.500 6.500h13v8h-13zM4.500 3.500h9M6.500 10h5"/>'],school_fahd:['#64748b','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],school_arsal:['#64748b','<path d="M3 15V7l6-4 6 4v8M7.5 15v-4h3v4"/>'],c:['#a8792b','<path d="M2.500 5h13v9.500h-13zM2.500 8h13M12 11.500h1"/>']};
 const pIc=k=>`<span class="pi" style="--c:${PI[k][0]}"><svg width="19" height="19" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PI[k][1]}</svg></span>`;
 const ava=p=>`<span class="av ${p.g}" aria-hidden="true">${esc((p.name||'؟').trim()[0]||'؟')}</span>`;
-function sideNav(r){const at=r.v==='camp'&&r.id==='gf'?'gf':r.v==='c'||r.v==='camp'?'c':r.v==='p'?r.id:'home',a=(k,h,t,n)=>`<a href="#${h}"${at===k?' aria-current="page"':''} title="${t}">${pIc(k)}<span class="sl">${t}</span>${n!=null?`<b class="n sl">${fmt(n)}</b>`:''}</a>`,C=DB.campaigns?.C;
-  $('#nav').innerHTML=a('home','','مشاريع التعليم')+'<h3 class="sl">المشاريع</h3>'+PJ.filter(p=>!p.arch).map(p=>a(p.id,'p/'+p.id,p.name)).join('')+'<h3 class="sl">الحملات</h3>'+a('c','c','صناديق الحملات')+(DB.campaigns?.gf?'<h3 class="sl">الصناديق العامة</h3>'+a('gf','c/gf',DB.campaigns.gf.name):'')+'<h3 class="sl">مشاريع منتهية</h3>'+PJ.filter(p=>p.arch).map(p=>a(p.id,'p/'+p.id,p.name)).join('');
-  $('#bn').innerHTML=`<a href="#"${at==='home'?' aria-current="page"':''}>${pIc('home')}الرئيسية</a><button data-a="side"${PI[at]&&at!=='c'&&at!=='gf'&&at!=='home'?' aria-current="page"':''}>${pIc('school')}المشاريع</button><a href="#c"${at==='c'||at==='gf'?' aria-current="page"':''}>${pIc('c')}الحملات</a>`;}
+function sideNav(r){const at=r.v==='camp'&&r.id==='gf'?'gf':r.v==='c'||r.v==='camp'?'c':r.v==='p'?r.id:r.v==='ask'?'ask':'home',a=(k,h,t,n)=>`<a href="#${h}"${at===k?' aria-current="page"':''} title="${t}">${pIc(k)}<span class="sl">${t}</span>${n!=null?`<b class="n sl">${fmt(n)}</b>`:''}</a>`,C=DB.campaigns?.C;
+  $('#nav').innerHTML=a('home','','مشاريع التعليم')+a('ask','ask','الأسئلة')+'<h3 class="sl">المشاريع</h3>'+PJ.filter(p=>!p.arch).map(p=>a(p.id,'p/'+p.id,p.name)).join('')+'<h3 class="sl">الحملات</h3>'+a('c','c','صناديق الحملات')+(DB.campaigns?.gf?'<h3 class="sl">الصناديق العامة</h3>'+a('gf','c/gf',DB.campaigns.gf.name):'')+'<h3 class="sl">مشاريع منتهية</h3>'+PJ.filter(p=>p.arch).map(p=>a(p.id,'p/'+p.id,p.name)).join('');
+  $('#bn').innerHTML=`<a href="#"${at==='home'?' aria-current="page"':''}>${pIc('home')}الرئيسية</a><button data-a="side"${PI[at]&&at!=='c'&&at!=='gf'&&at!=='home'&&at!=='ask'?' aria-current="page"':''}>${pIc('school')}المشاريع</button><a href="#c"${at==='c'||at==='gf'?' aria-current="page"':''}>${pIc('c')}الحملات</a><a href="#ask"${at==='ask'?' aria-current="page"':''}>${pIc('ask')}الأسئلة</a>`;}
 function shell(){let mini='';try{mini=localStorage.getItem('dash_mini')==='1'?' mini':'';}catch(_){}$('#app').innerHTML=`<a class="skip" href="#main" data-a="skip">إلى المحتوى</a><div class="lay${mini}" id="lay"><div class="veil" data-a="side"></div><aside class="side" id="side"><div class="sh1"><a class="brand" href="#">${MARK}<span class="sl">قسم التعليم</span></a><button class="px mn" data-a="mini" aria-label="تصغير القائمة أو توسيعها" title="تصغير القائمة أو توسيعها"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.600" aria-hidden="true"><rect x="2.500" y="3.500" width="15" height="13" rx="3"/><path d="M12.500 3.500v13"/></svg></button></div><nav id="nav" aria-label="المشاريع والحملات"></nav><div class="sf"><details class="th"><summary class="tb" aria-label="الألوان"><i></i><span class="sl">الألوان</span></summary><div id="thm" role="group" aria-label="ألوان الصفحة">${thBtns()}</div></details>${needPush()?'<button class="tb sl" data-a="push">تفعيل الإشعارات</button>':''}<button class="tb sl" data-a="print">طباعة</button><button class="tb sl" data-a="logout">خروج</button></div></aside><div class="col"><header class="top"><div class="w"><div class="sr">${ic('search')}<input id="q" type="search" autocomplete="off" placeholder="${innerWidth<621?'اسم أو رقم صندوق':'اسم طالب أو كفيل أو حملة، أو رقم صندوق'}" aria-label="بحث في كل المشاريع والحملات"><div class="sres" id="sres" hidden></div></div><button class="btn" data-a="refresh" id="rf">تحديث</button></div></header><main class="w" id="main" tabindex="-1"></main></div><section class="pan" id="pan" tabindex="-1" aria-label="التفاصيل" hidden></section><nav class="bn" id="bn" aria-label="التنقل السريع"></nav></div>`;
   const q=$('#q'),r=$('#sres');q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>gsearch(q.value),140);};q.onfocus=()=>{if(q.value)gsearch(q.value);};
   q.onkeydown=e=>{if(e.key==='Enter'){const b=$('button',r);if(b&&!r.hidden)b.click();}if(e.key==='ArrowDown'){e.preventDefault();$('button',r)?.focus();}};
@@ -773,16 +780,87 @@ function camp(id,tab,pan){const D=DB.campaigns,bk='<a class="bk" href="#c">› �
     b=`<div class="kp">${kp('تبرعات واردة',usd(don),`${N(sum(R.filter(x=>x.k==='don'),x=>x.n))} تبرع`,'kg')}${kp('منقولة (واردة)',usd(tin),'من صناديق أخرى، ليست تبرعًا جديدًا','ku')}</div>${V&&V.L?'':V&&V.err?'<div class="warn">تعذّر جلب أسماء المتبرعين من الورشة. المعروض مجموع كل يوم. <button class="lnk" data-a="live">إعادة المحاولة</button></div>':c.has?'<p class="mut" role="status" style="margin-bottom:10px">جارٍ جلب أسماء المتبرعين من الورشة. المعروض الآن مجموع كل يوم.</p>':''}${table('cd',L,[{h:'المتبرع',v:x=>x.who||(x.n>1?`${x.n} تبرعات`:'بلا اسم في الورشة')},am,dt,{h:'طريقة الدفع',v:x=>x.s,x:1}],{q:x=>norm(x.who+' '+x.s),ph:'المتبرع أو طريقة الدفع',unit:V&&V.L?'تبرعًا':'سطرًا',sum:x=>x.a,sort:2,empty:'لا تبرعات في هذه الفترة.'})}`;}
   return`${pan?'':bk}<div class="head"><div><h${pan?2:1}>${esc(c.name)}</h${pan?2:1}><p>${c.gf?`<span class="mut">صندوق عام رقم ${esc(c.no)}. ${gfAt(c)}</span></p></div></div>`:`<span class="tag ${c.st==='نشطة'?'b':''}">${esc(c.st)}</span> <span class="mut">صندوق الحملة ${esc(id)}${c.req?`، المطلوب ${usd(c.req)}`:''}</span></p></div></div>`}<section class="mo">${pBar(pk)}</section>${eq(S.i,S.o,S.x,S.bal,all,s2)}${pan?`<div class="tabs" role="group" aria-label="أقسام الصندوق">${T.map(([k,l])=>`<button data-a="ct:${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}</div>`:''}<nav class="tabs"${pan?' hidden':''} aria-label="أقسام الصندوق">${pan?'':T.map(([k,l])=>`<a href="#c/${id}${k?'/'+k:''}"${k===tab?' aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="box">${b}</div>`;}
 
+/* ===== الأسئلة: كل سؤال يقود إلى مكان جوابه خطوة بخطوة ===== */
+const gv=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.right>0&&r.left<innerWidth&&getComputedStyle(e).visibility!=='hidden';});
+const gOv='.ov:not(.mt3) ',gMob=()=>innerWidth<=860,gTt=()=>gMob()?'.tt ':''; /* على الجوال يُضاء سطر المجموع وحده */
+const S={
+  proj:(f=()=>1)=>({t:'اضغطوا على اسم المشروع المطلوب.',e:()=>gv(gOv+'tbody th button').filter(b=>f(b.dataset.go.slice(2))),ok:()=>route().v==='p'&&f(route().id)}),
+  tab:(k,l)=>({t:`اضغطوا على «${l}».`,e:()=>gv(`#main .tabs a[href$="/${k}"]`),ok:()=>route().v==='p'&&route().tab===k}),
+  num:(f,l)=>({t:`اضغطوا على رقم «${l}». سطر «كل المشاريع» للجميع، وتحته رقم كل مشروع.`,e:()=>gv(`${gOv}${gTt()}td button[data-go$="/${f}"]`),ok:()=>top0()?.v==='l'&&top0().f===f}),
+  camps:()=>({t:'اضغطوا على «صناديق الحملات».',e:()=>gv(gMob()?'#bn a[href="#c"]':'#nav a[href="#c"]'),ok:()=>route().v==='c'}),
+  camp:()=>({t:'اضغطوا على الحملة المطلوبة. وخانة البحث في الأعلى تختصر القائمة.',e:()=>gv('#cG .cc').slice(0,1),ok:()=>top0()?.v==='c'||route().v==='camp'}),
+  ctab:(k,l)=>({t:`اضغطوا على «${l}».`,e:()=>gv(`#pan [data-a="ct:${k}"]`),ok:()=>top0()?.v==='c'&&top0().tab===k}),
+  link:h=>[...(gMob()?[{t:'اضغطوا على «المشاريع» لفتح القائمة.',e:()=>gv('#bn [data-a="side"]'),ok:()=>$('#lay').classList.contains('sopen')||location.hash==='#'+h}]:[]),{t:`اضغطوا على «${$(`#nav a[href="#${h}"] .sl`)?.textContent||''}».`,e:()=>gv(`#nav a[href="#${h}"]`),ok:()=>location.hash==='#'+h}],
+  find:(what,k,eg)=>[{t:`اكتبوا ${what} في خانة البحث.`,e:()=>gv('.sr'),ok:()=>gv(`#sres button[data-go^="${k}/"]`).length>0,b:'تجربة بمثال',go:()=>{const q=$('#q');q.value=eg();q.focus();gsearch(q.value);}},{t:'اضغطوا على الاسم المطلوب من النتائج.',e:()=>gv(`#sres button[data-go^="${k}/"]`),ok:()=>top0()?.v===k}],
+  todo:(k,l)=>({t:`اضغطوا على «${l}» في سطر «يحتاج متابعة».`,e:()=>gv(`.todo [data-a="msg:${k}"]`),ok:()=>$('#dlg').open}),
+  per:(w='.mny')=>({t:'اختاروا الفترة: شهرًا جاهزًا، أو تاريخ البداية والنهاية.',e:()=>gv(`#main ${w} .per`),b:'التالي',m:()=>per('e').join()}),
+  end:(t,s,n)=>({t,e:()=>gv(s).slice(0,n),end:1})};
+const egS=()=>{const p=allP(x=>x.act&&x.cov)[0]||allP(x=>x.act)[0];return p?p.box:'';},egK=()=>{const m={};allP(p=>p.act&&p.spn&&p.sp).forEach(p=>{const k=norm(p.sp);(m[k]=m[k]||[]).push(p);});return Object.values(m).sort((a,b)=>b.length-a.length)[0]?.[0].sp||'';};
+const notUni=i=>pj(i)?.kind!=='uni',hasT=k=>()=>tasks().some(x=>x.k===k),some=f=>i=>!!DB[i]?.P.some(FL[f][1]);
+const pick=f=>({t:`افتحوا هذه القائمة واختاروا «${FL[f][0]}».`,e:()=>gv('#main select[data-c="pf"]'),ok:()=>route().v==='p'&&route().f===f,go:()=>{const s=$('#main select[data-c="pf"]');s.value=f;s.dispatchEvent(new Event('change',{bubbles:true}));}});
+const ASK=[
+['الطلاب والصناديق',[
+ ['كم عدد الصناديق النشطة والموقوفة؟',()=>[S.end('السطر الأول مجموع كل المشاريع، وتحته رقم كل مشروع. الضغط على أي رقم يعرض أسماء الطلاب.',gOv+gTt()+'td.kg')]],
+ ['كم عدد الذكور والإناث والأيتام؟',()=>[S.end('هذه أعداد الطلاب النشطين. الضغط على أي رقم يعرض أسماءهم.',gOv+gTt()+'td.ku')]],
+ ['أين أجد صندوق طالب وكل بياناته؟',()=>[...S.find('اسم الطالب أو رقم صندوقه','s',egS),S.end('هنا حالة الصندوق والكفالة والكفيل والرصيد. وتحتها بقية بيانات الطالب.','#pan .sta+.box')]],
+ ['كم وصل إلى صندوق طالب وكم صُرف منه؟',()=>[...S.find('اسم الطالب أو رقم صندوقه','s',egS),S.end('هنا الداخل والخارج والرصيد، وتحتها كل حركة بتاريخها ووصفها.','#pan .box .kp')]],
+ ['ما الصناديق الموقوفة، ومتى توقفت ولماذا؟',()=>[S.proj(),S.tab('stopped','الصناديق الموقوفة'),S.end('هنا كل صندوق موقوف مع تاريخ الإيقاف وسببه. إشارة «—» تعني أنه غير مسجّل في الورشة.','#main #tb-st')]],
+ ['كيف يتوزع الطلاب حسب الصف أو العمر أو المدينة؟',()=>[S.proj(),S.tab('who','تفاصيل الطلاب'),S.end('اختاروا التقسيم من هذه الأزرار، فيظهر الجدول تحتها.','#main .dm')]],
+ ['من الطلاب الذين بياناتهم ناقصة؟',()=>[S.proj(some('miss')),pick('miss'),S.end('هؤلاء تنقصهم معلومة أو أكثر. الضغط على الاسم يفتح بيانات الطالب.','#main #tb-pp')],()=>allP(FL.miss[1]).length]]],
+['الكفالات والكفلاء',[
+ ['من الطلاب الذين ليس لهم كفالة الآن؟',()=>[S.num('needs','غير مكفولين'),S.end('هذه أسماؤهم. الضغط على أي اسم يفتح صندوقه.','#pan #dL')]],
+ ['من الكفلاء المقصّرون؟ وكم تأخروا؟',()=>[S.proj(notUni),S.tab('late','الكفلاء المقصّرون'),S.end('هنا اسم الكفيل والطالب والمبلغ المتأخر ومدة التأخير.','#main #tb-lalate')]],
+ ['أين أجد رسالة جاهزة لمتابعة الكفلاء المتأخرين؟',()=>[S.todo('late','كفلاء تأخروا عن الدفع'),S.end('الرسالة جاهزة. هذا الزر ينسخها لإرسالها حيث تريدون.','#dlg [data-a="copy"]')],hasT('late')],
+ ['من بدأت كفالته ومن توقفت في فترة معيّنة؟',()=>[S.per(),S.end('عمود «بدأت» وعمود «توقفت» بحسب الفترة المختارة. الضغط على الرقم يعرض الأسماء.','.mt3 '+gTt()+'td.kv')]],
+ ['كم طالبًا يكفل كفيل معيّن؟',()=>[...S.find('اسم الكفيل','k',egK),S.end('هنا كل طلاب هذا الكفيل، ومجموع كفالاته الشهرية وما تأخر منها.','#pan .kp')]],
+ ['من دُفعت كفالته مقدّمًا؟ وحتى أي شهر؟',()=>[S.proj(some('ahead')),pick('ahead'),{t:'اضغطوا على اسم أي طالب.',e:()=>gv('#main #tb-pp tbody tr').slice(0,1),ok:()=>top0()?.v==='s'},S.end('سطر «مدفوع مقدّمًا» يذكر آخر شهر مدفوع.','#pan .sta+.box .fx>div:last-child')],()=>allP(FL.ahead[1]).length]]],
+['المال',[
+ ['كم وصل وكم صُرف في شهر معيّن؟',()=>[S.per(),S.end('هذه مبالغ الفترة المختارة لكل مشروع وللحملات. الضغط على أي مبلغ يعرض تفاصيله.','.mt3 '+gTt()+'td:not(.kv)')]],
+ ['كيف أقارن بين الأشهر؟',()=>[{t:'اضغطوا على «كل الأشهر».',e:()=>gv('#main .c12 .lnk'),ok:()=>top0()?.v==='mo'},S.end('كل شهر مع تبرعاته ومصروفه، ومقارنته بالشهر السابق.','#pan .pr',3)]],
+ ['ما الحركات المالية لمشروع معيّن؟',()=>[S.proj(),S.tab('moves','الحركات المالية'),S.per('.mo'),S.end('هنا الداخل والخارج، وتحتها كل حركة بتاريخها ووصفها واسم الطالب.','#main .kp')]],
+ ['ما الصناديق التي تنتظر المالية؟',()=>[S.todo('pend','صناديق بانتظار المالية'),S.end('هذه الصناديق صُرف لها والمبلغ ما زال ينتظر المالية. الرسالة جاهزة للنسخ.','#dlg .msg')],hasT('pend')],
+ ['كيف أنزّل قائمة الطلاب على جهازي؟',()=>[S.proj(),S.end('هذا الزر ينزّل القائمة الظاهرة ملفًا يفتح في إكسل.','#main [data-a="csv:pp"]')]]]],
+['الحملات والصندوق العام',[
+ ['كم دخل للحملات وكم خرج وكم بقي؟',()=>[S.camps(),S.end('هذا مجموع الحملات الظاهرة، وتحته بطاقة لكل حملة. واختيار الفترة فوقه.','#cT')]],
+ ['من تبرّع لحملة معيّنة؟',()=>[S.camps(),S.camp(),S.end('هنا اسم المتبرع والمبلغ والتاريخ. الضغط على عنوان «المبلغ» يرتّب التبرعات.','#pan #tb-cd')]],
+ ['على ماذا صُرف مال الحملة؟ وما رقم الدفع؟',()=>[S.camps(),S.camp(),S.ctab('spend','المصروف بالتفصيل'),S.end('هنا البند والمبلغ والتاريخ والصندوق ورقم الدفع.','#pan #tb-cs')]],
+ ['كم النسبة الإدارية والتشغيلي من الحملة؟',()=>[S.camps(),S.camp(),S.ctab('cut','نسبة إدارية وتشغيلي'),S.end('هنا كل مبلغ وسببه ونسبته من الداخل.','#pan .tabs~.box')]],
+ ['أي حملات صُرف منها أكثر مما دخل؟',()=>[S.todo('camp','حملات صُرف منها أكثر مما دخل'),S.end('هذه أسماء الحملات ومقدار العجز في كل منها.','#dlg .msg')],hasT('camp')],
+ ['كم بقي في صندوق «دعم قسم التعليم»؟',()=>[...S.link('c/gf'),S.end('هنا الداخل والخارج والمتبقي، وتاريخ آخر قراءة مكتوب تحت الاسم.','#main .eq')],()=>DB.campaigns?.gf],
+ ['أين أجد مدرسة فهد الراعي ومدرسة عرسال؟',()=>[...S.link('p/school_fahd'),S.end('هنا طلاب المدرسة وحركاتها. ومدرسة عرسال تحتها في القائمة نفسها.','#main .tabs')]]]]];
+function asks(){return`<div class="head"><div><h1>الأسئلة</h1><p class="mut">اضغطوا على السؤال، وتظهر الخطوات على الشاشة حتى تصلوا إلى الجواب.</p></div></div><div class="ask">${ASK.map(([h,L],g)=>`<section class="box"><h2>${h}</h2>${L.map((q,i)=>q[2]&&!q[2]()?'':`<button data-ask="${g}~${i}">${q[0]}</button>`).join('')}</section>`).join('')}</div>`;}
+
+let GD=null;
+function startG(k){const [g,i]=k.split('~'),q=ASK[g][1][i];stopG();const ring=document.createElement('div'),box=document.createElement('div');ring.className='gdr';box.className='gdb';box.tabIndex=-1;box.setAttribute('role','region');box.setAttribute('aria-label','خطوات الوصول إلى الجواب');box.setAttribute('aria-live','polite');
+  GD={k,q:q[0],s:q[1](),i:-1,ring,box};box.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.g;if(a==='x')stopG();if(a==='r')startG(GD.k);if(a==='q'){stopG();closeP();setTimeout(()=>{location.hash='ask';},DR.length?0:80);}if(a==='n'){const s=GD.s[GD.i],e=s.e()[0];if(s.go)s.go();else if(s.m)stepG(GD.i+1);else if(e)e.click();tickG();}};
+  $('#q').value='';$('#sres').hidden=true;  $('#lay').classList.remove('sopen');if($('#dlg').open)$('#dlg').close();closeP();setTimeout(()=>{if(!GD||GD.box!==box)return;if(location.hash&&location.hash!=='#')go('');document.body.append(ring,box);stepG(0);GD.t=setInterval(tickG,120);box.focus({preventScroll:true});},90);}
+function stopG(){if(!GD)return;clearInterval(GD.t);GD.ring.remove();GD.box.remove();GD=null;}
+function stepG(i){const s=GD.s[i];GD.i=i;GD.seen=0;GD.miss=0;GD.n=0;GD.st='';GD.m=s.m?s.m():'';tickG();}
+function sayG(st){if(GD.st===st)return;GD.st=st;const s=GD.s[GD.i],n=GD.s.length,B=(a,t,p)=>`<button class="btn${p?' p':''}" data-g="${a}">${t}</button>`;
+  GD.box.innerHTML=st==='wait'?`<p>جارٍ التحميل. الخطوة التالية تظهر بعد قليل.</p><div>${B('x','إنهاء')}</div>`:st==='lost'?`<p>هذه الخطوة غير ظاهرة في الصفحة الحالية.</p><div>${B('r','البدء من جديد',1)}${B('x','إنهاء')}</div>`:`<small>${s.end?GD.q:`الخطوة ${GD.i+1} من ${n}`}</small><p>${s.t}</p><div>${s.end?B('x','تم',1)+B('q','سؤال آخر'):B('n',s.b||'التالي',1)+B('x','إنهاء')}</div>`;}
+function tickG(){if(!GD||GD.i<0)return;if(!$('#main'))return stopG();const s=GD.s[GD.i],host=$('#dlg').open?$('#dlg'):document.body;
+  if(GD.box.parentNode!==host)host.append(GD.ring,GD.box);
+  if(s.ok&&s.ok()||s.m&&s.m()!==GD.m)return stepG(GD.i+1);
+  const E=s.e(),w=innerWidth,h=innerHeight;
+  if(!E.length){if(s.end&&GD.seen)return stopG();GD.miss++;const load=!!document.querySelector('#main .load,#pan .load');if(GD.miss<6)return;GD.ring.hidden=true;
+    if(!load){for(let j=GD.i-1;j>=0;j--)if(GD.s[j].e().length&&!GD.s[j].ok?.())return stepG(j);}sayG(load?'wait':'lost');return placeG(null,w,h);}
+  GD.miss=0;if(!GD.seen){GD.seen=1;const e=E[0],r=e.getBoundingClientRect();if(r.top<80||r.bottom>h-190)e.scrollIntoView({block:r.height>h*.45?'start':'center',inline:'nearest'});const p=e.closest('#pan');if(r.height>h*.45&&e.id!=='pan'){if(p)p.scrollTop-=70;else scrollBy(0,-90);}}
+  sayG('go');const R=E.map(e=>e.getBoundingClientRect()),p=6,x0=Math.max(4,Math.min(...R.map(r=>r.left))-p),x1=Math.min(w-4,Math.max(...R.map(r=>r.right))+p),y0=Math.max(4,Math.min(...R.map(r=>r.top))-p),y1=Math.min(h-4,Math.max(...R.map(r=>r.bottom))+p),o=GD.ring;
+  if(y1<=y0&&GD.n++<8)GD.seen=0;o.hidden=y1<=y0;o.classList.toggle('e',!!s.end);o.style.cssText=`left:${x0}px;top:${y0}px;width:${x1-x0}px;height:${Math.max(0,y1-y0)}px`;placeG({x0,x1,y0,y1},w,h);}
+function placeG(r,w,h){const b=GD.box,W=b.offsetWidth,H=b.offsetHeight,c=(v,a,z)=>Math.max(a,Math.min(z,v));let x=(w-W)/2,y=h-H-(gMob()?84:20);if(r){x=c((r.x0+r.x1-W)/2,12,w-W-12);if(r.y1+12+H<h-8)y=c(r.y1+12,12,h-H-12);else if(r.y0-12-H>8)y=c(r.y0-12-H,12,h-H-12);else if(r.x0-W-24>0){x=r.x0-W-12;y=c(r.y0,12,h-H-12);}else if(w-r.x1-W-24>0){x=r.x1+12;y=c(r.y0,12,h-H-12);}else y=h-H-12;}b.style.left=x+'px';b.style.top=y+'px';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b)startG(b.dataset.ask);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&GD){e.preventDefault();e.stopImmediatePropagation();stopG();}},true);
+
 /* ===== التنقل والأحداث ===== */
 function route(){let h=[];try{h=decodeURIComponent(location.hash.slice(1)).split('/');}catch(_){}
   if(h[0]==='p'&&pj(h[1]))return{v:'p',id:h[1],tab:['who','moves','late','stopped'].includes(h[2])?h[2]:'',f:FL[h[3]]?h[3]:'active'};
   if(h[0]==='s'&&pj(h[1]))return{v:'s',id:h[1],b:h[2]};if(h[0]==='list')return{v:'list',f:FL[h[1]]?h[1]:'active'};
-  if(h[0]==='c')return h[1]?{v:'camp',id:h[1],tab:['spend','cut'].includes(h[2])?h[2]:''}:{v:'c'};return{v:'home'};}
+  if(h[0]==='c')return h[1]?{v:'camp',id:h[1],tab:['spend','cut'].includes(h[2])?h[2]:''}:{v:'c'};if(h[0]==='ask')return{v:'ask'};return{v:'home'};}
 let lastH=null;const POS={};
 function render(){const m=$('#main');if(!m)return;let r=route();if(r.v==='s'){const x={v:'s',id:r.id,b:r.b};history.replaceState(null,'','#p/'+r.id);r=route();DR=[];openP(x);}else if(lastH!==null&&lastH!==location.hash&&DR.length){DR=[];FD={};}if(lastH!==location.hash)$('#lay').classList.remove('sopen');if(DB.campaigns&&!DB.campaigns.C)campBuild(DB.campaigns);
   sideNav(r);
   const nw=lastH!==location.hash;if(nw){Object.keys(TS).forEach(k=>{if(!(r.v==='p'||r.v==='c'||r.v==='list')||k==='sm'||k[0]==='c')return;if(!POS[location.hash])TS[k].pg=0;});if(r.v==='camp')['cd','cs','cx'].forEach(k=>delete TS[k]);}
-  m.innerHTML=r.v==='home'?home():r.v==='c'?campaigns():r.v==='camp'?camp(r.id,r.tab):r.v==='list'?`<a class="bk" href="#">› كل المشاريع</a><div class="head"><div><h1>${FL[r.f][0]}</h1><p class="mut">في المشاريع الأربعة</p></div></div>`+people(IDS,r.f,'pa'):project(r.id,r.tab,r.f);
+  m.innerHTML=r.v==='home'?home():r.v==='ask'?asks():r.v==='c'?campaigns():r.v==='camp'?camp(r.id,r.tab):r.v==='list'?`<a class="bk" href="#">› كل المشاريع</a><div class="head"><div><h1>${FL[r.f][0]}</h1><p class="mut">في المشاريع الأربعة</p></div></div>`+people(IDS,r.f,'pa'):project(r.id,r.tab,r.f);
   const b=$('#rf'),w=Object.keys(BUSY).length;b.disabled=!!w;b.textContent=w?'جارٍ التحديث…':'تحديث';
   if(nw){lastH=location.hash;scrollTo(0,BACK?POS[lastH]||0:0);BACK=false;const h=$('h1',m);document.title=(r.v==='home'||!h?'':h.innerText.trim()+'، ')+'قسم التعليم، فريق ملهم';}drawP();}
 function soft(){keepF();const a=document.activeElement,k=a&&(a.dataset?.tq?`[data-tq="${a.dataset.tq}"]`:['cq','fn','fw','dq'].includes(a.id)?'#'+a.id:'');if(k){const s=a.selectionStart;render();const n=$(k);if(n){n.focus();n.setSelectionRange(s,s);}}else{const y=scrollY;render();scrollTo(0,y);}}
