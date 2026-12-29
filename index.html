@@ -438,7 +438,7 @@ function logout(){ses++;['cd_tokens','cd_acc_v1','cd_device_creds_v1'].forEach(s
 /* ===== التحميل: آخر نسخة محفوظة على الجهاز تظهر فورًا ثم تُحدَّث ===== */
 const idb=(mode,f)=>new Promise(r=>{try{const o=indexedDB.open('edu_kafalat',1);o.onupgradeneeded=()=>o.result.createObjectStore('d');o.onerror=()=>r(null);o.onsuccess=()=>{try{const q=f(o.result.transaction('d',mode).objectStore('d'));q.onsuccess=()=>{r(q.result);o.result.close();};q.onerror=()=>{r(null);o.result.close();};}catch(_){r(null);}};}catch(_){r(null);}});
 const DB={},FAIL={},BUSY={};let readAt=0;
-const pull=async id=>{const k=TK[id]||(pj(id)?.arch&&TK.school);return k?(await fetch(API+'?v=2&project='+id+'&token='+encodeURIComponent(k))).json():{ok:false,code:401};};
+const pull=async id=>{const k=pj(id)?.arch&&TK.school||TK[id];return k?(await fetch(API+'?v=2&project='+id+'&token='+encodeURIComponent(k))).json():{ok:false,code:401};};
 const no401=j=>j&&j.ok===false&&(j.code===401||/unauthorized/i.test(j.error||''));
 async function getOne(id){if(BUSY[id])return;const s=ses;BUSY[id]=1;
   try{let j=await pull(id);if(no401(j)&&await renewOnce())j=await pull(id);if(s!==ses)return;
@@ -842,7 +842,7 @@ function tickG(){if(!GD||GD.i<0)return;if(!$('#main'))return stopG();const s=GD.
   if(GD.box.parentNode!==host)host.append(GD.ring,GD.box);
   if(s.ok&&s.ok()||s.m&&s.m()!==GD.m)return stepG(GD.i+1);
   const E=s.e(),w=innerWidth,h=innerHeight;
-  if(!E.length){if(s.end&&GD.seen)return stopG();GD.miss++;const load=!!document.querySelector('#main .load,#pan .load');if(GD.miss<6)return;GD.ring.hidden=true;
+  if(!E.length){if(s.end&&GD.seen)return stopG();GD.miss++;const load=!!document.querySelector('#main .load,#pan .load')&&!FAIL[route().id];if(GD.miss<6)return;GD.ring.hidden=true;
     if(!load){for(let j=GD.i-1;j>=0;j--)if(GD.s[j].e().length&&!GD.s[j].ok?.())return stepG(j);}sayG(load?'wait':'lost');return placeG(null,w,h);}
   GD.miss=0;if(!GD.seen){GD.seen=1;const e=E[0],r=e.getBoundingClientRect();if(r.top<80||r.bottom>h-190)e.scrollIntoView({block:r.height>h*.45?'start':'center',inline:'nearest'});const p=e.closest('#pan');if(r.height>h*.45&&e.id!=='pan'){if(p)p.scrollTop-=70;else scrollBy(0,-90);}}
   sayG('go');const R=E.map(e=>e.getBoundingClientRect()),p=6,x0=Math.max(4,Math.min(...R.map(r=>r.left))-p),x1=Math.min(w-4,Math.max(...R.map(r=>r.right))+p),y0=Math.max(4,Math.min(...R.map(r=>r.top))-p),y1=Math.min(h-4,Math.max(...R.map(r=>r.bottom))+p),o=GD.ring;
