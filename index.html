@@ -507,7 +507,7 @@ function pending(D){if(D.kind==='school')return[];const by={};D.out.forEach(o=>{
 const mi=m=>+m.slice(0,4)*12+ +m.slice(5,7)-1,im=i=>Math.floor(i/12)+'-'+z2(i%12+1);
 const nMon=n=>n===1?'شهر':n===2?'شهران':n<=10?n+' أشهر':n+' شهرًا';
 /* الكفيل المقصّر: الموعد المعتاد هو الوسيط بين أشهر تبرعاته السابقة، والمدفوع مقدّمًا لا يُعدّ تأخرًا. الشهر الجاري لا يُحسب */
-/* ===== متابعة الكفلاء، بقواعد منصة الفريق: تُحسب دفعات الكفيل الحالي وحده. مهلة 7 أيام، ثم تذكير، ثم إزالة بعد شهرين من آخر دفعة ===== */
+/* ===== متابعة الكفلاء، بقواعد منصة الفريق: تُحسب دفعات الكفيل الحالي وحده. مهلة 7 أيام، ثم تذكير، ثم إزالة إذا فات موعدان متتاليان ===== */
 const EXS=new Set(),dMon=(d,n)=>{const y=+d.slice(0,4),m=+d.slice(5,7)-1+n,l=new Date(y,m+1,0).getDate();return iso(new Date(y,m,Math.min(+d.slice(8,10),l)));};
 const whoK=w=>norm(whoC(w)),dDif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5),spOf=p=>whoK(p.sp);
 const hisP=(p,L,e)=>L.filter(x=>x.amt>0&&x.d&&x.d<=e&&whoK(x.who)===spOf(p)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -515,7 +515,7 @@ const hisP=(p,L,e)=>L.filter(x=>x.amt>0&&x.d&&x.d<=e&&whoK(x.who)===spOf(p)).sor
 function lateOf(p,L,e=tdy()){if(!(p.mon>0)||!spOf(p)||EXS.has(spOf(p))||p.bal>=p.mon)return null;const S=hisP(p,L,e);if(!S.length)return null;
   const A=S.map(x=>x.amt).sort((a,b)=>a-b),md=A[Math.floor(A.length/2)],u=md>=p.mon*.7&&md<p.mon?md:p.mon;let due='',c=0;
   S.forEach(x=>{if(!due||x.d>due)due=x.d;c+=x.amt;while(c>=u*.85){c=Math.max(0,c-u);due=dMon(due,1);}});
-  const days=dDif(due,e);if(days<7)return null;const last=S.at(-1).d;let n=0;while(dMon(due,n)<=e)n++;return{n,amt:n*p.mon,last,due,days,rem:dMon(last,2)<=e};}
+  const days=dDif(due,e);if(days<7)return null;const last=S.at(-1).d;let n=0;while(dMon(due,n)<=e)n++;return{n,amt:n*p.mon,last,due,days,rem:n>1};}
 /* له كفيل مسجّل ولم يدفع على هذا الصندوق: السبب الأرجح، كي لا يُحسب مقصّرًا */
 let PB={k:'',m:{}};
 function payBy(){const k=IDS.map(i=>DB[i]?DB[i].uid||(DB[i].uid=++UID):0).join();if(PB.k!==k){const m={};IDS.forEach(i=>DB[i]&&DB[i].pay.forEach(x=>{const w=whoK(x.who);if(w&&x.amt>0)(m[w]=m[w]||[]).push(x);}));PB={k,m};}return PB.m;}
@@ -712,7 +712,7 @@ function moves(D){const P=per('e'),A=mvAll(D).filter(x=>inP(P,x.d)),R=A.filter(x
 let LF='late';
 function late(D,s){const Q=snP(D.id),R=Q.filter(p=>LF==='late'?p.late:p.none),np=Q.filter(p=>p.none).length,sp={h:'الكفيل',v:p=>p.sp||'اسم الكفيل غير مسجّل'},st={h:'الطالب',v:p=>p.name},bx={h:'رقم الصندوق',v:p=>+p.box,r:p=>esc(p.box),n:1};
   const cols=LF==='late'?[sp,st,{h:'المبلغ المتأخر',v:p=>p.late.amt,r:p=>`<b class="redt">${usd(p.late.amt)}</b>`,n:1},{h:'المرحلة',v:p=>p.late.rem?1:0,r:p=>p.late.rem?'<span class="redt">إزالة</span>':'تذكير'},{h:'أيام التأخير',v:p=>p.late.days,r:p=>fmt(p.late.days),n:1},{h:'آخر دفعة منه',v:p=>p.late.last,r:p=>dTxt(p.late.last),n:1},colF,bx]:[sp,st,{h:'مبلغ الكفالة',v:p=>p.mon,r:p=>usd(p.mon),n:1},{h:'السبب',v:whyT,r:p=>esc(whyT(p)),w:1},{h:'بدأ الكفيل',v:p=>dayOf(p.raw.sponsorStart)||'',r:p=>dayOf(p.raw.sponsorStart)?dTxt(dayOf(p.raw.sponsorStart)):NR,n:1},bx];
-  return`<div class="kp">${kp('كفلاء مقصّرون',N(s.late),`عن ${N(s.lateN)} من الطلاب`,s.late?'re':'')}${kp('المبلغ المتأخر',usd(sum(Q.filter(p=>p.late),p=>p.late.amt)))}</div><div class="box">${table('la'+LF,R,cols,{q:p=>p.q,go:p=>`s/${p.p}/${p.box}`,ph:'اسم الكفيل أو الطالب',unit:LF==='late'?'كفالة متأخرة':'كفالة',sort:LF==='late'?4:0,dir:LF==='late'?-1:1,empty:'لا أحد هنا الآن.',tools:`<select data-c="lf" aria-label="نوع القائمة"><option value="late"${LF==='late'?' selected':''}>تأخروا عن موعدهم</option><option value="np"${LF==='np'?' selected':''}>لم يدفعوا على هذا الصندوق (${fmt(np)})</option></select>`})}<p class="mut" style="margin-top:12px">${LF==='late'?'تذكير: مرّ أكثر من 7 أيام على موعد الدفعة. إزالة: مرّ شهران على آخر دفعة منه.':'هؤلاء غير محسوبين مقصّرين. من كُتب عنده «للتأكد» يُراجع في الورشة قبل مراسلته.'}</p></div>`;}
+  return`<div class="kp">${kp('كفلاء مقصّرون',N(s.late),`عن ${N(s.lateN)} من الطلاب`,s.late?'re':'')}${kp('المبلغ المتأخر',usd(sum(Q.filter(p=>p.late),p=>p.late.amt)))}</div><div class="box">${table('la'+LF,R,cols,{q:p=>p.q,go:p=>`s/${p.p}/${p.box}`,ph:'اسم الكفيل أو الطالب',unit:LF==='late'?'كفالة متأخرة':'كفالة',sort:LF==='late'?4:0,dir:LF==='late'?-1:1,empty:'لا أحد هنا الآن.',tools:`<select data-c="lf" aria-label="نوع القائمة"><option value="late"${LF==='late'?' selected':''}>تأخروا عن موعدهم</option><option value="np"${LF==='np'?' selected':''}>لم يدفعوا على هذا الصندوق (${fmt(np)})</option></select>`})}<p class="mut" style="margin-top:12px">${LF==='late'?'تذكير: مرّ أكثر من 7 أيام على موعد الدفعة. إزالة: فات موعدان أو أكثر بلا دفع.':'هؤلاء غير محسوبين مقصّرين. من كُتب عنده «للتأكد» يُراجع في الورشة قبل مراسلته.'}</p></div>`;}
 function stopped(D){const R=snP(D.id).filter(p=>!p.act),k=R.filter(p=>p.stop).length;
   return`<div class="box"><p class="mut" style="margin-bottom:14px">تاريخ الإيقاف مسجّل لـ ${N(k)} من ${N(R.length)}. السبب غير موجود في الورشة، ويمكن كتابته في «المتابعة» عند فتح اسم الطالب فيظهر هنا.</p>${table('st',R,[{h:'الطالب',v:p=>p.name},{h:'رقم الصندوق',v:p=>+p.box||p.box,r:p=>esc(p.box),n:1},{h:'تاريخ الإيقاف',v:p=>p.stop,r:p=>p.stop?dTxt(p.stop):'—',n:1},{h:'السبب',v:p=>p.why||lastF(p)?.note||'',r:p=>p.why?esc(p.why):lastF(p)?.note?`${esc(lastF(p).note)} <span class="mut">(من المتابعة)</span>`:'—',w:1},{h:'آخر تبرع',v:p=>p.last,r:p=>dTxt(p.last),n:1},{h:'الرصيد',v:p=>p.bal,r:p=>usd(p.bal),n:1}],{q:p=>p.q,go:p=>`s/${p.p}/${p.box}`,ph:'الاسم أو رقم الصندوق',unit:'صندوقًا',sort:2})}</div>`;}
 
@@ -892,7 +892,7 @@ const ASK=[
  ['من الطلاب الذين ليس لهم كفالة الآن؟',()=>[S.num('needs','غير مكفولين'),S.end('هذه أسماؤهم. الضغط على أي اسم يفتح صندوقه.','#pan #dL')]],
  ['من مكفول بالتعليم، ومن مكفول بالأيتام، ومن مكفول بهما؟',()=>[S.proj(i=>!!DB[i]?.or),S.end('أربع مجموعات. الضغط على أي رقم يعرض أسماءها في الجدول تحتها.','#main .osb .fs')],()=>IDS.some(i=>DB[i]?.or)],
  ['كم كان عدد الطلاب والمكفولين في شهر سابق؟',()=>[S.per(),S.end('كل أرقام الجدول صارت كما كانت في نهاية الفترة المختارة.',gOv+gTt()+'td')]],
- ['من الكفلاء المقصّرون؟ وكم تأخروا؟',()=>[S.proj(notUni),S.tab('late','الكفلاء المقصّرون'),S.end('هنا اسم الكفيل والطالب والمرحلة وأيام التأخير. «إزالة» تعني أن شهرين مرّا على آخر دفعة منه.','#main #tb-lalate')]],
+ ['من الكفلاء المقصّرون؟ وكم تأخروا؟',()=>[S.proj(notUni),S.tab('late','الكفلاء المقصّرون'),S.end('هنا اسم الكفيل والطالب والمرحلة وأيام التأخير. «إزالة» تعني أن موعدين أو أكثر فاتا بلا دفع.','#main #tb-lalate')]],
  ['أين أجد رسالة جاهزة لمتابعة الكفلاء المتأخرين؟',()=>[S.todo('late','كفلاء تأخروا عن الدفع'),S.end('الرسالة جاهزة. هذا الزر ينسخها لإرسالها حيث تريدون.','#dlg [data-a="copy"]')],hasT('late')],
  ['من بدأت كفالته ومن توقفت في فترة معيّنة؟',()=>[S.per(),S.end('عمود «بدأت» وعمود «توقفت» بحسب الفترة المختارة. الضغط على الرقم يعرض الأسماء.','.mt3 '+gTt()+'td.kv')]],
  ['كم طالبًا يكفل كفيل معيّن؟',()=>[...S.find('اسم الكفيل','k',egK),S.end('هنا كل طلاب هذا الكفيل، ومجموع كفالاته الشهرية وما تأخر منها.','#pan .kp')]],
